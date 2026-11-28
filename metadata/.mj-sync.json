@@ -14,7 +14,8 @@
     "score-band-sets",
     "score-bands",
     "actions",
-    "remote-operations"
+    "remote-operations",
+    "chief-of-staff-skills"
   ],
   "sqlLogging": {
     "enabled": true,
