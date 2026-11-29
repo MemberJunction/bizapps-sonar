@@ -195,6 +195,12 @@ Every package in Sonar (both browser `@mj-biz-apps/sonar-ng` and server `sonar-e
 
 See [`/plans/plan.md`](plans/plan.md) for the complete design and roadmap.
 
+## Showcase & Screenshot Refresh Skill
+
+- **Public Showcase Walkthrough**: [`docs/SHOWCASE_GUIDE.md`](docs/SHOWCASE_GUIDE.md) — International Cheese Federation (ICF) functional, AI, and security showcase.
+- **Screenshot Refresh Skill**: [`.claude/skills/refresh-readme-screenshots/SKILL.md`](.claude/skills/refresh-readme-screenshots/SKILL.md) (mirrored at [`.agents/skills/refresh-readme-screenshots/SKILL.md`](.agents/skills/refresh-readme-screenshots/SKILL.md)) and [`docs/README_SCREENSHOTS_PLAYBOOK.md`](docs/README_SCREENSHOTS_PLAYBOOK.md).
+- **Commands**: `pnpm run seed:showcase`, `pnpm run test:integration:live`, and `pnpm run screenshots:refresh`.
+
 ## How Sonar's metadata ships
 
 Sonar uses **MJ's release-time metadata model**, the same as MJ core and the other Open Apps ([Release Metadata Migrations Guide](https://github.com/MemberJunction/MJ/blob/next/guides/RELEASE_METADATA_MIGRATIONS_GUIDE.md); the gates mirror bizapps-common / bizapps-forms). `mj app install` runs migrations only, so metadata reaches a host only through a migration — but that migration is generated at release, not written in your PR.

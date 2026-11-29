@@ -36,7 +36,10 @@
     "check:seed-cadence": "node scripts/check-release-seed-cadence.mjs",
     "check:seed-cadence:test": "node scripts/check-release-seed-cadence.spec.mjs",
     "check:pg-parity": "node scripts/check-pg-parity.mjs",
-    "check:teardown-tolerance": "node scripts/check-teardown-version-tolerance.mjs"
+    "check:teardown-tolerance": "node scripts/check-teardown-version-tolerance.mjs",
+    "seed:showcase": "node scripts/seed-more-cheese-sonar.mjs",
+    "test:integration:live": "node test-harnesses/integration-live.mjs",
+    "screenshots:refresh": "node scripts/capture-readme-screenshots.mjs"
   },
   "repository": {
     "type": "git",

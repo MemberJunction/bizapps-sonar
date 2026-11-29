@@ -111,6 +111,28 @@
           "primaryKey": {
             "ID": "80270AE5-A8F8-4466-B58C-37E5695AA0D8"
           }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Get Records",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "50A19C12-3D5E-4B7A-9E12-8C4D6E7F9011"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Get Record",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "50A19C12-3D5E-4B7A-9E12-8C4D6E7F9012"
+          }
         }
       ]
     },
