@@ -145,6 +145,7 @@ describe("Sonar Chief of Staff skill metadata & auto-install integrity", () => {
         const declared = new Set(
             (JSON.parse(readFileSync(actionsMetadataPath, "utf8")) as ActionMetadataRecord[]).map((a) => a.fields.Name),
         );
+        const coreReadActions = new Set(["Get Records", "Get Record"]);
         const seenIds = new Set<string>([records[0].primaryKey.ID]);
         for (const binding of skillActions) {
             expect(binding.primaryKey.ID).toMatch(UUID_V4_RE);
@@ -153,7 +154,10 @@ describe("Sonar Chief of Staff skill metadata & auto-install integrity", () => {
             expect(binding.sync).toBeUndefined();
             expect(binding.fields.SkillID).toBe("@parent:ID");
             const actionName = binding.fields.ActionID.replace("@lookup:MJ: Actions.Name=", "");
-            expect(declared.has(actionName), `Action '${actionName}' missing from metadata/actions/.sonar-actions.json`).toBe(true);
+            expect(
+                declared.has(actionName) || coreReadActions.has(actionName),
+                `Action '${actionName}' missing from metadata/actions/.sonar-actions.json or core RLS-safe read actions`,
+            ).toBe(true);
         }
 
         const customDir = resolve(__dirname, "../custom");
