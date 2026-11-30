@@ -50,6 +50,7 @@ export const MAX_SIGNAL_HEALTH_CAP = 25;
 export const DEFAULT_SIGNAL_STALE_DAYS = 30;
 export const MAX_SIGNAL_STALE_DAYS = 365;
 const MS_PER_DAY = 86_400_000;
+const CONTRIBUTION_FILTER_CHUNK_SIZE = 200;
 
 /** Host surface union including mobile alongside canonical MJ widget surfaces. */
 export type SonarSignalHealthSurface = SonarWidgetSurface | 'mobile';
@@ -291,6 +292,19 @@ export const SONAR_SIGNAL_HEALTH_WIDGET_METADATA: SonarSignalHealthWidgetDiscove
 
 function normalizeUuid(value: string | null | undefined): string {
     return value ? value.trim().toLowerCase() : '';
+}
+
+function chunkIds(ids: readonly string[], chunkSize: number): string[][] {
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += chunkSize) {
+        chunks.push(ids.slice(i, i + chunkSize));
+    }
+    return chunks;
+}
+
+interface ContributionScopePlan {
+    readonly shouldQuery: boolean;
+    readonly extraFilters: readonly (string | undefined)[];
 }
 
 function parseTimestampMs(raw: Date | string | null | undefined): number {
@@ -1126,12 +1140,17 @@ export class SonarSignalHealthWidgetComponent extends BaseSonarWidgetComponent {
                 return;
             }
 
-            const { recomputeRuns, contributions } = await this.loadTelemetryRows(provider, scopedFilter);
+            const { factors, modelNamesById } = this.buildTaxonomySnapshot();
+            const contributionScope = this.buildScopedContributionFilters(scopeModelId, factors);
+            const { recomputeRuns, contributions } = await this.loadTelemetryRows(
+                provider,
+                scopedFilter,
+                contributionScope,
+            );
             if (requestId !== this.activeRequestId || this.isDestroyed) {
                 return;
             }
 
-            const { factors, modelNamesById } = this.buildTaxonomySnapshot();
             this.Summary = ComputeSignalHealthSummary({
                 factors,
                 recomputeRuns,
@@ -1209,9 +1228,63 @@ export class SonarSignalHealthWidgetComponent extends BaseSonarWidgetComponent {
         return { factors, modelNamesById };
     }
 
+    private buildScopedContributionFilters(
+        scopeModelId: string | null,
+        factors: readonly SignalFactorRow[],
+    ): ContributionScopePlan {
+        const scopeModelIdNorm = normalizeUuid(scopeModelId);
+        if (!scopeModelIdNorm) {
+            return { shouldQuery: true, extraFilters: [undefined] };
+        }
+
+        // Prefer ModelFactorID bindings from SonarEngineBase when populated so shared factors
+        // remain strictly isolated to the scoped model's rubric without raw SQL subqueries.
+        const modelFactors = Array.isArray(SonarEngineBase.Instance.ModelFactors)
+            ? SonarEngineBase.Instance.ModelFactors
+            : [];
+        const scopedModelFactorIds: string[] = [];
+        const seenModelFactorIds = new Set<string>();
+        for (const mf of modelFactors) {
+            if (normalizeUuid(mf.ScoreModelID) === scopeModelIdNorm) {
+                const normId = normalizeUuid(mf.ID);
+                if (normId && !seenModelFactorIds.has(normId)) {
+                    seenModelFactorIds.add(normId);
+                    scopedModelFactorIds.push(mf.ID);
+                }
+            }
+        }
+        if (scopedModelFactorIds.length > 0) {
+            const extraFilters = chunkIds(scopedModelFactorIds, CONTRIBUTION_FILTER_CHUNK_SIZE).map(
+                (chunk) => `ModelFactorID IN (${chunk.map((id) => quoteUuidLiteral(id)).join(', ')})`,
+            );
+            return { shouldQuery: true, extraFilters };
+        }
+
+        const scopedFactorIds: string[] = [];
+        const seenFactorIds = new Set<string>();
+        for (const factor of factors) {
+            if (normalizeUuid(factor.ScoreModelID) === scopeModelIdNorm) {
+                const normId = normalizeUuid(factor.ID);
+                if (normId && !seenFactorIds.has(normId)) {
+                    seenFactorIds.add(normId);
+                    scopedFactorIds.push(factor.ID);
+                }
+            }
+        }
+        if (scopedFactorIds.length > 0) {
+            const extraFilters = chunkIds(scopedFactorIds, CONTRIBUTION_FILTER_CHUNK_SIZE).map(
+                (chunk) => `FactorID IN (${chunk.map((id) => quoteUuidLiteral(id)).join(', ')})`,
+            );
+            return { shouldQuery: true, extraFilters };
+        }
+
+        return { shouldQuery: false, extraFilters: [] };
+    }
+
     private async loadTelemetryRows(
         provider: IMetadataProvider,
         scopedFilter: string | undefined,
+        contributionScope: ContributionScopePlan,
     ): Promise<{
         recomputeRuns: SignalRecomputeRunRow[];
         contributions: SignalContributionSampleRow[];
@@ -1231,15 +1304,21 @@ export class SonarSignalHealthWidgetComponent extends BaseSonarWidgetComponent {
             kinds.push('runs');
         }
 
-        if (this.canReadEntity(provider, SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS, provider.CurrentUser)) {
-            requests.push({
-                EntityName: SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS,
-                Fields: CONTRIBUTION_SAMPLE_FIELDS,
-                OrderBy: '__mj_UpdatedAt DESC',
-                MaxRows: 200,
-                ResultType: 'simple',
-            });
-            kinds.push('contributions');
+        if (
+            contributionScope.shouldQuery &&
+            this.canReadEntity(provider, SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS, provider.CurrentUser)
+        ) {
+            for (const extraFilter of contributionScope.extraFilters) {
+                requests.push({
+                    EntityName: SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS,
+                    Fields: CONTRIBUTION_SAMPLE_FIELDS,
+                    ExtraFilter: extraFilter,
+                    OrderBy: '__mj_UpdatedAt DESC',
+                    MaxRows: 200,
+                    ResultType: 'simple',
+                });
+                kinds.push('contributions');
+            }
         }
 
         if (requests.length === 0) {
@@ -1250,7 +1329,7 @@ export class SonarSignalHealthWidgetComponent extends BaseSonarWidgetComponent {
         const results = await rv.RunViews<SignalTelemetryRow>(requests, provider.CurrentUser);
 
         let recomputeRuns: SignalRecomputeRunRow[] = [];
-        let contributions: SignalContributionSampleRow[] = [];
+        const contributions: SignalContributionSampleRow[] = [];
 
         results.forEach((res, idx) => {
             const kind = kinds[idx];
@@ -1260,7 +1339,7 @@ export class SonarSignalHealthWidgetComponent extends BaseSonarWidgetComponent {
                 }
                 recomputeRuns = (res.Results ?? []).filter(isSignalRecomputeRunRow);
             } else if (kind === 'contributions' && res?.Success && Array.isArray(res.Results)) {
-                contributions = res.Results.filter(isSignalContributionSampleRow);
+                contributions.push(...res.Results.filter(isSignalContributionSampleRow));
             }
         });
 
