@@ -10,7 +10,7 @@ const repoRootPkg = resolve(here, '../../package.json');
 const parentRootPkg = resolve(here, '../../../package.json');
 const grandParentRootPkg = resolve(here, '../../../../package.json');
 const mainRepoAngularPkg = resolve(here, '../../../../bizapps-sonar/packages/Angular/package.json');
-const resolvers = [
+const baseResolvers = [
     requireFromPkg,
     ...(existsSync(repoRootPkg) ? [createRequire(repoRootPkg)] : []),
     ...(existsSync(parentRootPkg) ? [createRequire(parentRootPkg)] : []),
@@ -19,12 +19,41 @@ const resolvers = [
 ];
 const localEntitiesDist = resolve(here, '../Entities/dist/index.js');
 
+const ANCHOR_PACKAGES = [
+    '@angular/core',
+    '@angular/common',
+    '@angular/forms',
+    '@memberjunction/ng-shared',
+    '@memberjunction/ng-dashboard-viewer',
+    '@memberjunction/ui-primitives-core',
+] as const;
+
+function buildResolvers(): NodeRequire[] {
+    const all: NodeRequire[] = [...baseResolvers];
+    for (const anchor of ANCHOR_PACKAGES) {
+        for (const base of baseResolvers) {
+            try {
+                const entry = realpathSync(base.resolve(anchor));
+                all.push(createRequire(entry));
+                break;
+            } catch {
+                // Anchor not resolvable from this base resolver
+            }
+        }
+    }
+    return all;
+}
+
+const resolvers = buildResolvers();
+
 const SINGLETON_PACKAGES = [
     '@angular/core',
+    '@angular/core/testing',
     '@angular/core/primitives/signals',
     '@angular/core/primitives/di',
     '@angular/core/rxjs-interop',
     '@angular/common',
+    '@angular/common/testing',
     '@angular/common/http',
     '@angular/compiler',
     '@angular/forms',
