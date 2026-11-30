@@ -63,12 +63,11 @@ const SINGLETON_PACKAGES = [
     '@memberjunction/core-entities',
     '@memberjunction/global',
     '@memberjunction/ng-base-types',
+    '@memberjunction/ng-charts',
     '@memberjunction/ng-dashboard-viewer',
     '@memberjunction/ng-shared',
     '@memberjunction/ui-primitives-core',
     '@memberjunction/ui-primitives-core/angular',
-    'apexcharts',
-    'ng-apexcharts',
 ] as const;
 
 function tryResolveCanonical(pkg: string): string | null {
