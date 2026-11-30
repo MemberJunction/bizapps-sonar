@@ -17,6 +17,7 @@ import './lib/custom/custom-forms.module';
 
 // Import pluggable dashboard widgets (triggers @RegisterClass(BaseDashboardPart, ...))
 import { LoadSonarActiveAlertsWidget } from './lib/widgets/sonar-active-alerts-widget.component';
+import { LoadSonarSignalHealthWidget } from './lib/widgets/sonar-signal-health-widget.component';
 
 // Import class registrations manifest
 import { CLASS_REGISTRATIONS } from './lib/generated/class-registrations-manifest';
@@ -33,4 +34,5 @@ export * from './lib/widgets/index';
  */
 export function LoadSonarClient(): void {
     LoadSonarActiveAlertsWidget();
+    LoadSonarSignalHealthWidget();
 }

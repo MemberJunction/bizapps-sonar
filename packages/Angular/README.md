@@ -20,6 +20,15 @@ Displays unhandled active score band transitions across Sonar scoring models usi
 - **Settings**: Optional `modelId` (UUID), `maxItems` (default `8`, cap `25`), and `includeImproving` (`boolean`, default `false`).
 - **Upward Intents**: Routes row selection through `BaseDashboardPart.NavigationRequested` / `WidgetHostProps.onOpenRecord` / `NavigationService` (opens the latest score snapshot or transition record).
 
+### `SonarSignalHealthWidgetComponent` (`SonarSignalHealthWidget`)
+
+Monitors Sonar scoring signal governance, recompute execution health, validation freshness, and factor sample data coverage using cached `SonarEngineBase` factor/model taxonomy and batched `RunViews` (`ResultType: 'simple'`) over `Score Recompute Runs` and `Score Factor Contributions`.
+
+- **Registration & Discovery**: `@RegisterClass(BaseDashboardPart, 'SonarSignalHealthWidget')`, `WidgetDiscoveryMetadata` (`id: 'SonarSignalHealthWidget'`, `kind: 'compiled-angular'`, `classRegistrationKey: 'SonarSignalHealthWidget'`, `supportedSurfaces: ['home', 'dashboard', 'mobile', 'tray']`, `icon: 'fa-solid fa-signal'`, `category: 'Signals & Monitoring'`, `defaultSpan: { colSpan: 6, rowSpan: 2 }`, `sourceApp: 'Sonar'`), retained against tree-shaking via `LoadSonarClient()`.
+- **UI Primitives**: Composed strictly from `@memberjunction/ui-primitives-core/angular` (`mj-surface Level="bare" [Frameless]="true" Padding="none"`, `mj-stat-tile`, `mj-card`, `mj-metric`, `mj-row`, `mj-badge`, `mj-icon`) with `--mj-*` CSS design tokens and zero decorative left borders.
+- **Settings**: Optional `modelId` (UUID), `maxItems` (default `8`, cap `25`), `degradedOnly` (`boolean`, default `false`), and `staleDays` (default `30`, max `365`).
+- **Upward Intents**: Routes row selection through `BaseDashboardPart.NavigationRequested` / `WidgetHostProps.onOpenRecord` / `NavigationService` (opens `MJ_BizApps_Sonar: Factors` for the selected signal).
+
 ## Sonar surfaces (implemented & planned)
 
 The Sonar UI surfaces described in [`/plans/plan.md` §9](../../plans/plan.md) — Model Builder, Engagement Manager, Admin/Ops, Overview, Portfolio, Signal Studio, and compiled dashboard widgets — are exposed through `BaseResourceComponent` and `BaseDashboardPart` driver classes registered in this package.
