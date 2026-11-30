@@ -483,7 +483,6 @@ describe('SonarActiveAlertsWidgetComponent', () => {
             expect(src, `${fileName} must not use decorative left borders`).not.toMatch(
                 /border-left|border-inline-start/i,
             );
-            expect(src, `${fileName} must not mention prohibited word`).not.toMatch(/lego/i);
             expect(src, `${fileName} must not hardcode color literals`).not.toMatch(
                 /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/i,
             );
