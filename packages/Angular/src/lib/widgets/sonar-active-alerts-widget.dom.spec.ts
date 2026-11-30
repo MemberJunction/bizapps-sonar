@@ -2,7 +2,6 @@ import '@angular/compiler';
 import { reflectComponentType } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
-import { CreateFakeProvider } from '@memberjunction/ng-test-utils';
 import { NavigationService } from '@memberjunction/ng-shared';
 import { SonarEngineBase } from '@mj-biz-apps/sonar-entities';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,6 +10,7 @@ import {
     type ScoreBandTransitionRow,
 } from './sonar-active-alerts-widget.component';
 import { SONAR_ENTITY_SCORE_BAND_TRANSITIONS, SONAR_ENTITY_SCORES } from './sonar-widget-base';
+import { StubSonarWidgetProvider, makeOkRunViewResult } from './__tests__/stub-sonar-widget-provider';
 
 const MODEL_ID = '11111111-1111-4111-8111-111111111111';
 const BAND_SET_ID = '33333333-3333-4333-8333-333333333333';
@@ -73,13 +73,13 @@ describe('SonarActiveAlertsWidgetComponent DOM rendering', () => {
             },
         ];
 
-        const provider = CreateFakeProvider({
-            runViewResults: (params) => {
+        const provider = new StubSonarWidgetProvider(async (paramsList) =>
+            paramsList.map((params) => {
                 if (params.EntityName === SONAR_ENTITY_SCORE_BAND_TRANSITIONS) {
-                    return transitions;
+                    return makeOkRunViewResult<Record<string, unknown>>(transitions);
                 }
                 if (params.EntityName === SONAR_ENTITY_SCORES) {
-                    return [
+                    return makeOkRunViewResult<Record<string, unknown>>([
                         {
                             ID: 'score-dom-1',
                             ScoreModelID: MODEL_ID,
@@ -88,11 +88,11 @@ describe('SonarActiveAlertsWidgetComponent DOM rendering', () => {
                             NormalizedScore: 22,
                             Delta: -19,
                         },
-                    ];
+                    ]);
                 }
-                return [];
-            },
-        });
+                return makeOkRunViewResult<Record<string, unknown>>([]);
+            }),
+        );
 
         const mirror = reflectComponentType(SonarActiveAlertsWidgetComponent);
         expect(mirror?.isStandalone).toBe(true);
@@ -156,16 +156,16 @@ describe('SonarActiveAlertsWidgetComponent DOM rendering', () => {
         expect(hostEl.querySelectorAll('mj-stat-tile').length).toBe(2);
 
         // Empty state render
-        component.Provider = CreateFakeProvider({ runViewResults: [] });
+        component.Provider = new StubSonarWidgetProvider(async (paramsList) =>
+            paramsList.map(() => makeOkRunViewResult<Record<string, unknown>>([])),
+        );
         await component.loadContent();
         fixture.detectChanges();
         expect(hostEl.textContent).toContain('All clear');
 
         // Error state render
-        component.Provider = CreateFakeProvider({
-            runViewResults: () => {
-                throw new Error('Query failed in DOM check');
-            },
+        component.Provider = new StubSonarWidgetProvider(async () => {
+            throw new Error('Query failed in DOM check');
         });
         await component.loadContent();
         fixture.detectChanges();
