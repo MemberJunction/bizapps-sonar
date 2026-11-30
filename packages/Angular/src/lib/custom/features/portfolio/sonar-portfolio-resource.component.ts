@@ -1,27 +1,23 @@
-import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal } from "@angular/core";
+import { Component, OnInit, computed, effect, inject, signal } from "@angular/core";
 import { RegisterClass } from "@memberjunction/global";
 import { BaseResourceComponent } from "@memberjunction/ng-shared";
 import { ResourceData } from "@memberjunction/core-entities";
 import { Metadata } from "@memberjunction/core";
+import { ChartColor, ChartSeries, DonutSlice } from "@memberjunction/ng-charts";
 import { mjBizAppsSonarScoreModelEntity } from "@mj-biz-apps/sonar-entities";
 import { ScoreModelService } from "../../core/services/score-model.service";
 import { CurrentModelService } from "../../core/services/current-model.service";
 import { SonarDataBusService } from "../../core/services/sonar-data-bus.service";
 import { BandKey, BandSlice, OverviewTrend, ScoreReadService } from "../../core/services/score-read.service";
-import type {
-    ApexAxisChartSeries, ApexChart, ApexXAxis, ApexDataLabels,
-    ApexStroke, ApexFill, ApexLegend, ApexTooltip, ApexPlotOptions,
-    ApexNonAxisChartSeries, ApexGrid,
-} from "ng-apexcharts";
 
 const BAND_ORDER: BandKey[] = ["healthy", "watch", "atrisk", "critical"];
 const MS_PER_DAY = 86_400_000;
 
-const BAND_TOKEN_NAMES: Record<BandKey, string> = {
-    healthy:  "--sonar-healthy",
-    watch:    "--sonar-watch",
-    atrisk:   "--sonar-atrisk",
-    critical: "--sonar-critical",
+const BAND_COLORS: Record<BandKey, ChartColor> = {
+    healthy:  "var(--mj-status-success)",
+    watch:    "var(--mj-status-info)",
+    atrisk:   "var(--mj-status-warning)",
+    critical: "var(--mj-status-error)",
 };
 
 const BAND_LABELS: Record<BandKey, string> = {
@@ -87,19 +83,12 @@ function daysSince(day: string): number {
         "./sonar-portfolio-resource.component.css",
     ],
 })
-export class SonarPortfolioResourceComponent extends BaseResourceComponent implements OnInit, OnDestroy {
+export class SonarPortfolioResourceComponent extends BaseResourceComponent implements OnInit {
     private readonly modelService = inject(ScoreModelService);
     private readonly scoreRead = inject(ScoreReadService);
     /** Shared cross-surface model selection — set before opening triage so Engagement lands scoped. */
     private readonly current = inject(CurrentModelService);
     private readonly bus = inject(SonarDataBusService);
-    private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
-
-    /** Tracks the MJ dark-mode flag so charts re-render with correct colors on theme switch. */
-    private readonly darkMode = signal(
-        document.documentElement.getAttribute("data-theme") === "dark"
-    );
-    private themeObserver: MutationObserver | null = null;
 
     public readonly loaded = signal(false);
     /** A manual refresh is in flight (drives the Refresh button's spinner/disabled state). */
@@ -153,128 +142,66 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
     /** Which chart lens is active in the main card. */
     public readonly lensView = signal<"marimekko" | "distribution" | "history">("marimekko");
 
-    // ── ApexCharts configurations ──────────────────────────────────────────────
-
-    private readCssToken(tokenName: string, fallback = "currentColor"): string {
-        if (typeof getComputedStyle !== "function") {
-            return fallback;
-        }
-        const hostValue = getComputedStyle(this.hostElement.nativeElement).getPropertyValue(tokenName).trim();
-        if (hostValue) {
-            return hostValue;
-        }
-        if (typeof document !== "undefined" && document.documentElement) {
-            const rootValue = getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
-            if (rootValue) {
-                return rootValue;
-            }
-        }
-        return fallback;
-    }
-
-    private bandColors(): string[] {
-        return BAND_ORDER.map(k => this.readCssToken(BAND_TOKEN_NAMES[k]));
-    }
-
-    private baseChart(_dark: boolean, extra: Partial<ApexChart>): ApexChart {
-        return {
-            toolbar: { show: false },
-            fontFamily: "inherit",
-            animations: { enabled: true, speed: 500, animateGradually: { enabled: false } },
-            background: "transparent",
-            foreColor: this.readCssToken("--sonar-faint"),
-            ...extra,
-        } as ApexChart;
-    }
-
-    private baseGrid(_dark: boolean): ApexGrid {
-        return {
-            borderColor: this.readCssToken("--sonar-border"),
-            strokeDashArray: 3,
-            padding: { left: 4, right: 4 },
-        };
-    }
+    // ── @memberjunction/ng-charts configurations ───────────────────────────────
 
     /** Overview: horizontal stacked bar — one row per model, bands as segments. */
-    public readonly overviewChart = computed(() => {
+    public readonly overviewChart = computed<{
+        categories: string[];
+        series: ChartSeries[];
+        height: number;
+    }>(() => {
         const slots = this.mekSlots();
-        const dark = this.darkMode();
-        const labelColor = this.readCssToken("--sonar-faint");
-        const legendColor = this.readCssToken("--sonar-muted");
         return {
+            categories: slots.map(s => s.model.Name),
             series: BAND_ORDER.map(key => ({
-                name: BAND_LABELS[key],
-                data: slots.map(s => s.distribution.find(d => d.key === key)?.count ?? 0),
-            })) as ApexAxisChartSeries,
-            chart: this.baseChart(dark, { type: "bar", stacked: true, height: Math.max(180, slots.length * 52 + 60) }),
-            plotOptions: { bar: { horizontal: true, barHeight: "55%", borderRadius: 4, borderRadiusApplication: "end" as const } } as ApexPlotOptions,
-            xaxis: { categories: slots.map(s => s.model.Name), labels: { formatter: (v: string) => Number(v).toLocaleString(), style: { colors: labelColor } } } as ApexXAxis,
-            colors: this.bandColors(),
-            dataLabels: { enabled: false } as ApexDataLabels,
-            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: legendColor } } as ApexLegend,
-            grid: this.baseGrid(dark),
-            tooltip: { theme: dark ? "dark" : "light", y: { formatter: (v: number) => v.toLocaleString() } } as ApexTooltip,
-            fill: { opacity: 1 } as ApexFill,
+                Name: BAND_LABELS[key],
+                Values: slots.map(s => s.distribution.find(d => d.key === key)?.count ?? 0),
+                Color: BAND_COLORS[key],
+            })),
+            height: Math.max(180, slots.length * 52 + 60),
         };
     });
 
     /** Distribution: donut chart for the focused model's band breakdown. */
-    public readonly distributionChart = computed(() => {
+    public readonly distributionChart = computed<{
+        slices: DonutSlice[];
+        centerValue: string;
+        ariaLabel: string;
+    }>(() => {
         const slot = this.focusedSlot();
-        const dark = this.darkMode();
-        const counts = BAND_ORDER.map(k => slot?.distribution.find(d => d.key === k)?.count ?? 0);
         const total = slot?.scoredCount ?? 0;
-        const labelColor = this.readCssToken("--sonar-faint");
-        const valueColor = this.readCssToken("--sonar-ink");
-        const legendColor = this.readCssToken("--sonar-muted");
+        const modelName = slot?.model.Name ?? "Model";
         return {
-            series: counts as ApexNonAxisChartSeries,
-            chart: this.baseChart(dark, { type: "donut", height: 300 }),
-            labels: BAND_ORDER.map(k => BAND_LABELS[k]),
-            colors: this.bandColors(),
-            plotOptions: {
-                pie: {
-                    donut: {
-                        size: "70%",
-                        labels: {
-                            show: true,
-                            total: { show: true, label: "Scored", fontSize: "13px", fontWeight: 600, color: labelColor, formatter: () => total.toLocaleString() },
-                            value: { fontSize: "22px", fontWeight: 800, color: valueColor, formatter: (v: string) => Number(v).toLocaleString() },
-                        },
-                    },
-                },
-            } as ApexPlotOptions,
-            dataLabels: { enabled: true, formatter: (v: number) => Math.round(v) + "%" } as ApexDataLabels,
-            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: legendColor } } as ApexLegend,
-            stroke: { width: 2, colors: ["transparent"] } as ApexStroke,
-            tooltip: { theme: dark ? "dark" : "light", y: { formatter: (v: number) => v.toLocaleString() } } as ApexTooltip,
+            slices: BAND_ORDER.map(key => ({
+                Label: BAND_LABELS[key],
+                Value: slot?.distribution.find(d => d.key === key)?.count ?? 0,
+                Color: BAND_COLORS[key],
+            })),
+            centerValue: total.toLocaleString(),
+            ariaLabel: `${modelName} band distribution`,
         };
     });
 
     /** History: 100% stacked area — smooth band-mix evolution over time. */
-    public readonly historyChart = computed(() => {
+    public readonly historyChart = computed<{
+        categories: string[];
+        series: ChartSeries[];
+        ariaLabel: string;
+    }>(() => {
         const slot = this.focusedSlot();
-        const dark = this.darkMode();
-        const cols = slot ? this.mixCols(slot) : [];
-        const labelColor = this.readCssToken("--sonar-faint");
-        const legendColor = this.readCssToken("--sonar-muted");
+        const pts = slot?.trend?.points.slice(-8) ?? [];
+        const modelName = slot?.model.Name ?? "Model";
         return {
+            categories: pts.map(pt => {
+                const asOfDate = pt.asOf instanceof Date ? pt.asOf : new Date(pt.asOf);
+                return asOfDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+            }),
             series: BAND_ORDER.map(key => ({
-                name: BAND_LABELS[key],
-                data: cols.map(c => {
-                    const seg = c.segments.find(s => s.key === key);
-                    return seg ? Math.round(seg.pct) : 0;
-                }),
-            })) as ApexAxisChartSeries,
-            chart: this.baseChart(dark, { type: "area", stacked: true, stackType: "100%" as const, height: 300 }),
-            xaxis: { categories: cols.map(c => c.label), labels: { style: { fontSize: "11px", colors: labelColor } } } as ApexXAxis,
-            colors: this.bandColors(),
-            stroke: { curve: "smooth", width: 2 } as ApexStroke,
-            fill: { type: "solid", opacity: dark ? 0.75 : 0.85 } as ApexFill,
-            dataLabels: { enabled: false } as ApexDataLabels,
-            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: legendColor } } as ApexLegend,
-            grid: this.baseGrid(dark),
-            tooltip: { theme: dark ? "dark" : "light", y: { formatter: (v: number) => v + "%" } } as ApexTooltip,
+                Name: BAND_LABELS[key],
+                Values: pts.map(pt => pt.counts[key] ?? 0),
+                Color: BAND_COLORS[key],
+            })),
+            ariaLabel: `${modelName} band mix history`,
         };
     });
 
@@ -349,14 +276,6 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
 
     public ngOnInit(): void {
         void this.loadPortfolio();
-        this.themeObserver = new MutationObserver(() => {
-            this.darkMode.set(document.documentElement.getAttribute("data-theme") === "dark");
-        });
-        this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    }
-
-    public ngOnDestroy(): void {
-        this.themeObserver?.disconnect();
     }
 
     // ── Data loading ───────────────────────────────────────────────────────────

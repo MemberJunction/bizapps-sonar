@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { NgApexchartsModule } from 'ng-apexcharts';
+import { MJAreaChartComponent, MJBarChartComponent, MJDonutChartComponent, LoadMJCharts } from '@memberjunction/ng-charts';
 // Searchable single-select (filter-as-you-type). Standalone MJ UI component — the multiselect
 // primitive builds its chips-over-a-picker on top of <mj-combobox>.
 import { MJAlertComponent, MJButtonDirective, MJComboboxComponent, MJPageLayoutComponent, MJTabNavComponent } from '@memberjunction/ng-ui-components';
@@ -85,7 +85,9 @@ import { SonarVersionHistoryComponent } from './features/model-builder/builders/
         MJAlertComponent,
         FilterBuilderModule,
         ConversationsModule,
-        NgApexchartsModule
+        MJBarChartComponent,
+        MJDonutChartComponent,
+        MJAreaChartComponent
     ],
     exports: [
         SonarMultiselectComponent,
@@ -102,4 +104,8 @@ import { SonarVersionHistoryComponent } from './features/model-builder/builders/
         SonarSignalStudioResourceComponent
     ]
 })
-export class CustomFormsModule { }
+export class CustomFormsModule {
+    constructor() {
+        LoadMJCharts();
+    }
+}

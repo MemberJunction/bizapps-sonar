@@ -18,9 +18,7 @@
   "author": "MemberJunction.com",
   "license": "BUSL-1.1",
   "dependencies": {
-    "@mj-biz-apps/sonar-entities": "6.3.0-edge.1",
-    "apexcharts": "^5.16.0",
-    "ng-apexcharts": "^2.4.0"
+    "@mj-biz-apps/sonar-entities": "6.3.0-edge.1"
   },
   "peerDependencies": {
     "@angular/animations": ">=21.0.0 <22.0.0",
@@ -33,6 +31,7 @@
     "@memberjunction/actions-base": "^6.3.0-edge.1",
     "@memberjunction/graphql-dataprovider": "^6.3.0-edge.1",
     "@memberjunction/ng-base-forms": "^6.3.0-edge.1",
+    "@memberjunction/ng-charts": "^6.3.0-edge.1",
     "@memberjunction/ng-conversations": "^6.3.0-edge.1",
     "@memberjunction/ng-dashboard-viewer": "^6.3.0-edge.1",
     "@memberjunction/ng-entity-viewer": "^6.3.0-edge.1",
