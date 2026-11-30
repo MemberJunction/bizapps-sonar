@@ -28,7 +28,11 @@ import {
     type SonarWidgetHostProps,
     type SonarWidgetOpenRecordRequest,
 } from '../../public-api';
-import { StubSonarWidgetProvider, makeOkRunViewResult } from './__tests__/stub-sonar-widget-provider';
+import {
+    StubSonarWidgetProvider,
+    makeOkRunViewResult,
+    type StubRunViewRow,
+} from './__tests__/stub-sonar-widget-provider';
 
 const WIDGETS_DIR = dirname(fileURLToPath(import.meta.url));
 const ANGULAR_SRC_DIR = resolve(WIDGETS_DIR, '../..');
@@ -200,15 +204,15 @@ describe('SonarSignalHealthWidgetComponent', () => {
             paramsList.map((params) => {
                 expect(params.ResultType).toBe('simple');
                 if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([makeRun()]);
+                    return makeOkRunViewResult<StubRunViewRow>([makeRun()]);
                 }
                 if (params.EntityName === SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         { FactorID: FACTOR_ID_1, HadData: true, MissingDataApplied: false },
                         { FactorID: FACTOR_ID_1, HadData: true, MissingDataApplied: false },
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -271,11 +275,11 @@ describe('SonarSignalHealthWidgetComponent', () => {
         const provider = new StubSonarWidgetProvider(async (paramsList) =>
             paramsList.map((params) => {
                 if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         makeRun({ ScoreModelID: MODEL_ID_2, Status: 'Succeeded' }),
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -332,16 +336,16 @@ describe('SonarSignalHealthWidgetComponent', () => {
         const provider = new StubSonarWidgetProvider(async (paramsList) =>
             paramsList.map((params) => {
                 if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         makeRun({ ScoreModelID: MODEL_ID_2, Status: 'Succeeded' }),
                     ]);
                 }
                 if (params.EntityName === SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         { FactorID: FACTOR_ID_1, HadData: true, MissingDataApplied: false },
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -396,7 +400,7 @@ describe('SonarSignalHealthWidgetComponent', () => {
 
         // 2. Loading state during in-flight RunViews
         stubSonarTaxonomy([makeFactor()]);
-        let resolveBatch!: (value: RunViewResult<Record<string, unknown>>[]) => void;
+        let resolveBatch!: (value: RunViewResult<StubRunViewRow>[]) => void;
         const pendingProvider = new StubSonarWidgetProvider(
             () =>
                 new Promise((resolvePromise) => {

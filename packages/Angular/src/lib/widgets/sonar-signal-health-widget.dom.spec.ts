@@ -12,7 +12,11 @@ import {
     SonarSignalHealthWidgetComponent,
     type SignalFactorRow,
 } from './sonar-signal-health-widget.component';
-import { StubSonarWidgetProvider, makeOkRunViewResult } from './__tests__/stub-sonar-widget-provider';
+import {
+    StubSonarWidgetProvider,
+    makeOkRunViewResult,
+    type StubRunViewRow,
+} from './__tests__/stub-sonar-widget-provider';
 
 const MODEL_ID = '11111111-1111-4111-8111-111111111111';
 const FACTOR_HEALTHY_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
@@ -91,7 +95,7 @@ describe('SonarSignalHealthWidgetComponent DOM rendering', () => {
         const okProvider = new StubSonarWidgetProvider(async (paramsList) =>
             paramsList.map((params) => {
                 if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         {
                             ID: 'run-dom-1',
                             ScoreModelID: MODEL_ID,
@@ -105,11 +109,11 @@ describe('SonarSignalHealthWidgetComponent DOM rendering', () => {
                     ]);
                 }
                 if (params.EntityName === SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         { FactorID: FACTOR_HEALTHY_ID, HadData: true, MissingDataApplied: false },
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -178,7 +182,7 @@ describe('SonarSignalHealthWidgetComponent DOM rendering', () => {
         // 5. Loading skeleton state render during first in-flight load
         const loadingFixture = TestBed.createComponent(SonarSignalHealthWidgetComponent);
         const loadingComp = loadingFixture.componentInstance;
-        let resolvePending!: (val: ReturnType<typeof makeOkRunViewResult<Record<string, unknown>>>[]) => void;
+        let resolvePending!: (val: ReturnType<typeof makeOkRunViewResult<StubRunViewRow>>[]) => void;
         loadingComp.Provider = new StubSonarWidgetProvider(
             () =>
                 new Promise((res) => {
