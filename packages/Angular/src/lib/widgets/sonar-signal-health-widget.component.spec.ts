@@ -28,7 +28,11 @@ import {
     type SonarWidgetHostProps,
     type SonarWidgetOpenRecordRequest,
 } from '../../public-api';
-import { StubSonarWidgetProvider, makeOkRunViewResult } from './__tests__/stub-sonar-widget-provider';
+import {
+    StubSonarWidgetProvider,
+    makeOkRunViewResult,
+    type StubRunViewRow,
+} from './__tests__/stub-sonar-widget-provider';
 
 const WIDGETS_DIR = dirname(fileURLToPath(import.meta.url));
 const ANGULAR_SRC_DIR = resolve(WIDGETS_DIR, '../..');
@@ -36,9 +40,13 @@ const ANGULAR_PKG_DIR = resolve(ANGULAR_SRC_DIR, '..');
 
 const MODEL_ID_1 = '11111111-1111-4111-8111-111111111111';
 const MODEL_ID_2 = '22222222-2222-4222-8222-222222222222';
+const MODEL_ID_EMPTY = '33333333-3333-4333-8333-333333333333';
 const FACTOR_ID_1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const FACTOR_ID_2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
 const FACTOR_ID_3 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
+const MODEL_FACTOR_ID_1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+const MODEL_FACTOR_ID_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+const MODEL_FACTOR_ID_3 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3';
 
 function makeFakeCdr(): ChangeDetectorRef {
     return {
@@ -113,13 +121,17 @@ function makeRun(overrides: Partial<SignalRecomputeRunRow> = {}): SignalRecomput
     };
 }
 
-function stubSonarTaxonomy(factors: SignalFactorRow[] = []): void {
+function stubSonarTaxonomy(
+    factors: SignalFactorRow[] = [],
+    modelFactors: Array<{ ID: string; ScoreModelID: string; FactorID: string }> = [],
+): void {
     vi.spyOn(SonarEngineBase.Instance, 'Config').mockResolvedValue(undefined);
     vi.spyOn(SonarEngineBase.Instance, 'ScoreModels', 'get').mockReturnValue([
         { ID: MODEL_ID_1, Name: 'Enterprise Account Health' } as never,
         { ID: MODEL_ID_2, Name: 'Partner Renewal Pulse' } as never,
     ]);
     vi.spyOn(SonarEngineBase.Instance, 'Factors', 'get').mockReturnValue(factors as never);
+    vi.spyOn(SonarEngineBase.Instance, 'ModelFactors', 'get').mockReturnValue(modelFactors as never);
 }
 
 describe('SonarSignalHealthWidgetComponent', () => {
@@ -192,15 +204,15 @@ describe('SonarSignalHealthWidgetComponent', () => {
             paramsList.map((params) => {
                 expect(params.ResultType).toBe('simple');
                 if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([makeRun()]);
+                    return makeOkRunViewResult<StubRunViewRow>([makeRun()]);
                 }
                 if (params.EntityName === SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         { FactorID: FACTOR_ID_1, HadData: true, MissingDataApplied: false },
                         { FactorID: FACTOR_ID_1, HadData: true, MissingDataApplied: false },
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -263,11 +275,11 @@ describe('SonarSignalHealthWidgetComponent', () => {
         const provider = new StubSonarWidgetProvider(async (paramsList) =>
             paramsList.map((params) => {
                 if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         makeRun({ ScoreModelID: MODEL_ID_2, Status: 'Succeeded' }),
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -300,11 +312,74 @@ describe('SonarSignalHealthWidgetComponent', () => {
         ]);
         expect(batch[1]?.EntityName).toBe(SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS);
         expect(batch[1]?.ResultType).toBe('simple');
+        expect(batch[1]?.ExtraFilter).toBe(`FactorID IN ('${FACTOR_ID_1}', '${FACTOR_ID_2}')`);
 
         expect(widget.Summary.TotalCount).toBe(2);
         expect(widget.Summary.DegradedCount).toBe(1);
         expect(widget.Summary.VisibleSignals).toHaveLength(1);
         expect(widget.Summary.VisibleSignals[0]?.FactorId).toBe(FACTOR_ID_2);
+    });
+
+    it('scopes Score Factor Contributions by ModelFactorID when ModelFactors exist and skips contribution query when scoped model has no factors', async () => {
+        const factors = [
+            makeFactor({ ID: FACTOR_ID_1, Name: 'Model 2 Signal A', ScoreModelID: MODEL_ID_2 }),
+            makeFactor({ ID: FACTOR_ID_2, Name: 'Model 2 Signal B', ScoreModelID: MODEL_ID_2 }),
+            makeFactor({ ID: FACTOR_ID_3, Name: 'Model 1 Signal C', ScoreModelID: MODEL_ID_1 }),
+        ];
+        const modelFactors = [
+            { ID: MODEL_FACTOR_ID_1, ScoreModelID: MODEL_ID_2, FactorID: FACTOR_ID_1 },
+            { ID: MODEL_FACTOR_ID_2, ScoreModelID: MODEL_ID_2, FactorID: FACTOR_ID_2 },
+            { ID: MODEL_FACTOR_ID_3, ScoreModelID: MODEL_ID_1, FactorID: FACTOR_ID_3 },
+        ];
+        stubSonarTaxonomy(factors, modelFactors);
+
+        const provider = new StubSonarWidgetProvider(async (paramsList) =>
+            paramsList.map((params) => {
+                if (params.EntityName === SONAR_ENTITY_SCORE_RECOMPUTE_RUNS) {
+                    return makeOkRunViewResult<StubRunViewRow>([
+                        makeRun({ ScoreModelID: MODEL_ID_2, Status: 'Succeeded' }),
+                    ]);
+                }
+                if (params.EntityName === SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS) {
+                    return makeOkRunViewResult<StubRunViewRow>([
+                        { FactorID: FACTOR_ID_1, HadData: true, MissingDataApplied: false },
+                    ]);
+                }
+                return makeOkRunViewResult<StubRunViewRow>([]);
+            }),
+        );
+
+        // 1. Scoped model with ModelFactors uses ModelFactorID IN (...)
+        const scopedWidget = createWidgetInstance(provider);
+        scopedWidget.ModelID = MODEL_ID_2;
+        await scopedWidget.loadContent();
+
+        const scopedBatch = provider.RecordedBatches[0] ?? [];
+        expect(scopedBatch).toHaveLength(2);
+        expect(scopedBatch[0]?.ExtraFilter).toBe(`ScoreModelID = '${MODEL_ID_2}'`);
+        expect(scopedBatch[1]?.EntityName).toBe(SONAR_ENTITY_SCORE_FACTOR_CONTRIBUTIONS);
+        expect(scopedBatch[1]?.ExtraFilter).toBe(
+            `ModelFactorID IN ('${MODEL_FACTOR_ID_1}', '${MODEL_FACTOR_ID_2}')`,
+        );
+
+        // 2. Unscoped widget leaves both ExtraFilters undefined
+        const unscopedWidget = createWidgetInstance(provider);
+        await unscopedWidget.loadContent();
+
+        const unscopedBatch = provider.RecordedBatches[1] ?? [];
+        expect(unscopedBatch).toHaveLength(2);
+        expect(unscopedBatch[0]?.ExtraFilter).toBeUndefined();
+        expect(unscopedBatch[1]?.ExtraFilter).toBeUndefined();
+
+        // 3. Scoped model with zero matching factors/modelFactors omits unscoped contribution query
+        const emptyModelWidget = createWidgetInstance(provider);
+        emptyModelWidget.ModelID = MODEL_ID_EMPTY;
+        await emptyModelWidget.loadContent();
+
+        const emptyModelBatch = provider.RecordedBatches[2] ?? [];
+        expect(emptyModelBatch).toHaveLength(1);
+        expect(emptyModelBatch[0]?.EntityName).toBe(SONAR_ENTITY_SCORE_RECOMPUTE_RUNS);
+        expect(emptyModelBatch[0]?.ExtraFilter).toBe(`ScoreModelID = '${MODEL_ID_EMPTY}'`);
     });
 
     it('handles empty, loading, error, invalid modelId UUID, and RLS CanRead=false states gracefully', async () => {
@@ -325,7 +400,7 @@ describe('SonarSignalHealthWidgetComponent', () => {
 
         // 2. Loading state during in-flight RunViews
         stubSonarTaxonomy([makeFactor()]);
-        let resolveBatch!: (value: RunViewResult<Record<string, unknown>>[]) => void;
+        let resolveBatch!: (value: RunViewResult<StubRunViewRow>[]) => void;
         const pendingProvider = new StubSonarWidgetProvider(
             () =>
                 new Promise((resolvePromise) => {
