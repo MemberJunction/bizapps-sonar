@@ -5,7 +5,22 @@
     "rootDir": "src",
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true
+    "sourceMap": true,
+    "paths": {
+      "@mj-biz-apps/sonar-entities": [
+        "../Entities/dist/index.d.ts"
+      ],
+      "ng-apexcharts": [
+        "./node_modules/ng-apexcharts",
+        "../../node_modules/ng-apexcharts",
+        "../../../../bizapps-sonar/packages/Angular/node_modules/ng-apexcharts"
+      ],
+      "apexcharts": [
+        "./node_modules/apexcharts",
+        "../../node_modules/apexcharts",
+        "../../../../bizapps-sonar/packages/Angular/node_modules/apexcharts"
+      ]
+    }
   },
   "angularCompilerOptions": {
     "skipTemplateCodegen": true,
