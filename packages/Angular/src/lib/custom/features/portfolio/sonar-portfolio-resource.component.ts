@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from "@angular/core";
+import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal } from "@angular/core";
 import { RegisterClass } from "@memberjunction/global";
 import { BaseResourceComponent } from "@memberjunction/ng-shared";
 import { ResourceData } from "@memberjunction/core-entities";
@@ -17,11 +17,11 @@ import type {
 const BAND_ORDER: BandKey[] = ["healthy", "watch", "atrisk", "critical"];
 const MS_PER_DAY = 86_400_000;
 
-const BAND_COLORS: Record<BandKey, string> = {
-    healthy:  "#10b981",
-    watch:    "#3b82f6",
-    atrisk:   "#f97316",
-    critical: "#ef4444",
+const BAND_TOKEN_NAMES: Record<BandKey, string> = {
+    healthy:  "--sonar-healthy",
+    watch:    "--sonar-watch",
+    atrisk:   "--sonar-atrisk",
+    critical: "--sonar-critical",
 };
 
 const BAND_LABELS: Record<BandKey, string> = {
@@ -93,6 +93,7 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
     /** Shared cross-surface model selection — set before opening triage so Engagement lands scoped. */
     private readonly current = inject(CurrentModelService);
     private readonly bus = inject(SonarDataBusService);
+    private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
     /** Tracks the MJ dark-mode flag so charts re-render with correct colors on theme switch. */
     private readonly darkMode = signal(
@@ -154,20 +155,41 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
 
     // ── ApexCharts configurations ──────────────────────────────────────────────
 
-    private baseChart(dark: boolean, extra: Partial<ApexChart>): ApexChart {
+    private readCssToken(tokenName: string, fallback = "currentColor"): string {
+        if (typeof getComputedStyle !== "function") {
+            return fallback;
+        }
+        const hostValue = getComputedStyle(this.hostElement.nativeElement).getPropertyValue(tokenName).trim();
+        if (hostValue) {
+            return hostValue;
+        }
+        if (typeof document !== "undefined" && document.documentElement) {
+            const rootValue = getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
+            if (rootValue) {
+                return rootValue;
+            }
+        }
+        return fallback;
+    }
+
+    private bandColors(): string[] {
+        return BAND_ORDER.map(k => this.readCssToken(BAND_TOKEN_NAMES[k]));
+    }
+
+    private baseChart(_dark: boolean, extra: Partial<ApexChart>): ApexChart {
         return {
             toolbar: { show: false },
             fontFamily: "inherit",
             animations: { enabled: true, speed: 500, animateGradually: { enabled: false } },
             background: "transparent",
-            foreColor: dark ? "#9ca3af" : "#6b7280",
+            foreColor: this.readCssToken("--sonar-faint"),
             ...extra,
         } as ApexChart;
     }
 
-    private baseGrid(dark: boolean): ApexGrid {
+    private baseGrid(_dark: boolean): ApexGrid {
         return {
-            borderColor: dark ? "#334155" : "#e5e7eb",
+            borderColor: this.readCssToken("--sonar-border"),
             strokeDashArray: 3,
             padding: { left: 4, right: 4 },
         };
@@ -177,6 +199,8 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
     public readonly overviewChart = computed(() => {
         const slots = this.mekSlots();
         const dark = this.darkMode();
+        const labelColor = this.readCssToken("--sonar-faint");
+        const legendColor = this.readCssToken("--sonar-muted");
         return {
             series: BAND_ORDER.map(key => ({
                 name: BAND_LABELS[key],
@@ -184,10 +208,10 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
             })) as ApexAxisChartSeries,
             chart: this.baseChart(dark, { type: "bar", stacked: true, height: Math.max(180, slots.length * 52 + 60) }),
             plotOptions: { bar: { horizontal: true, barHeight: "55%", borderRadius: 4, borderRadiusApplication: "end" as const } } as ApexPlotOptions,
-            xaxis: { categories: slots.map(s => s.model.Name), labels: { formatter: (v: string) => Number(v).toLocaleString(), style: { colors: dark ? "#9ca3af" : "#6b7280" } } } as ApexXAxis,
-            colors: BAND_ORDER.map(k => BAND_COLORS[k]),
+            xaxis: { categories: slots.map(s => s.model.Name), labels: { formatter: (v: string) => Number(v).toLocaleString(), style: { colors: labelColor } } } as ApexXAxis,
+            colors: this.bandColors(),
             dataLabels: { enabled: false } as ApexDataLabels,
-            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: dark ? "#9ca3af" : "#374151" } } as ApexLegend,
+            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: legendColor } } as ApexLegend,
             grid: this.baseGrid(dark),
             tooltip: { theme: dark ? "dark" : "light", y: { formatter: (v: number) => v.toLocaleString() } } as ApexTooltip,
             fill: { opacity: 1 } as ApexFill,
@@ -200,13 +224,14 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
         const dark = this.darkMode();
         const counts = BAND_ORDER.map(k => slot?.distribution.find(d => d.key === k)?.count ?? 0);
         const total = slot?.scoredCount ?? 0;
-        const labelColor = dark ? "#9ca3af" : "#6b7280";
-        const valueColor = dark ? "#f1f5f9" : "#111827";
+        const labelColor = this.readCssToken("--sonar-faint");
+        const valueColor = this.readCssToken("--sonar-ink");
+        const legendColor = this.readCssToken("--sonar-muted");
         return {
             series: counts as ApexNonAxisChartSeries,
             chart: this.baseChart(dark, { type: "donut", height: 300 }),
             labels: BAND_ORDER.map(k => BAND_LABELS[k]),
-            colors: BAND_ORDER.map(k => BAND_COLORS[k]),
+            colors: this.bandColors(),
             plotOptions: {
                 pie: {
                     donut: {
@@ -220,7 +245,7 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
                 },
             } as ApexPlotOptions,
             dataLabels: { enabled: true, formatter: (v: number) => Math.round(v) + "%" } as ApexDataLabels,
-            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: dark ? "#9ca3af" : "#374151" } } as ApexLegend,
+            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: legendColor } } as ApexLegend,
             stroke: { width: 2, colors: ["transparent"] } as ApexStroke,
             tooltip: { theme: dark ? "dark" : "light", y: { formatter: (v: number) => v.toLocaleString() } } as ApexTooltip,
         };
@@ -231,6 +256,8 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
         const slot = this.focusedSlot();
         const dark = this.darkMode();
         const cols = slot ? this.mixCols(slot) : [];
+        const labelColor = this.readCssToken("--sonar-faint");
+        const legendColor = this.readCssToken("--sonar-muted");
         return {
             series: BAND_ORDER.map(key => ({
                 name: BAND_LABELS[key],
@@ -240,12 +267,12 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
                 }),
             })) as ApexAxisChartSeries,
             chart: this.baseChart(dark, { type: "area", stacked: true, stackType: "100%" as const, height: 300 }),
-            xaxis: { categories: cols.map(c => c.label), labels: { style: { fontSize: "11px", colors: dark ? "#9ca3af" : "#6b7280" } } } as ApexXAxis,
-            colors: BAND_ORDER.map(k => BAND_COLORS[k]),
+            xaxis: { categories: cols.map(c => c.label), labels: { style: { fontSize: "11px", colors: labelColor } } } as ApexXAxis,
+            colors: this.bandColors(),
             stroke: { curve: "smooth", width: 2 } as ApexStroke,
             fill: { type: "solid", opacity: dark ? 0.75 : 0.85 } as ApexFill,
             dataLabels: { enabled: false } as ApexDataLabels,
-            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: dark ? "#9ca3af" : "#374151" } } as ApexLegend,
+            legend: { position: "bottom", horizontalAlign: "center", fontSize: "12px", itemMargin: { horizontal: 8 }, labels: { colors: legendColor } } as ApexLegend,
             grid: this.baseGrid(dark),
             tooltip: { theme: dark ? "dark" : "light", y: { formatter: (v: number) => v + "%" } } as ApexTooltip,
         };
@@ -359,18 +386,24 @@ export class SonarPortfolioResourceComponent extends BaseResourceComponent imple
      * slot yet are still seeded empty so there's a row for loadSlot to fill.
      */
     private async loadPortfolio(preserveExisting = false): Promise<void> {
-        const models = await this.modelService.list();
-        if (preserveExisting) {
-            const known = new Set(this.slots().map(s => s.model.ID));
-            const added = models.filter(m => !known.has(m.ID)).map(emptySlot);
-            // Drop slots for models that no longer exist, keep the rest, append any new ones.
-            const live = new Set(models.map(m => m.ID));
-            this.slots.update(all => [...all.filter(s => live.has(s.model.ID)), ...added]);
-        } else {
-            this.slots.set(models.map(emptySlot));
+        try {
+            const models = await this.modelService.list();
+            if (preserveExisting) {
+                const known = new Set(this.slots().map(s => s.model.ID));
+                const added = models.filter(m => !known.has(m.ID)).map(emptySlot);
+                // Drop slots for models that no longer exist, keep the rest, append any new ones.
+                const live = new Set(models.map(m => m.ID));
+                this.slots.update(all => [...all.filter(s => live.has(s.model.ID)), ...added]);
+            } else {
+                this.slots.set(models.map(emptySlot));
+            }
+            this.loaded.set(true);
+            await Promise.all(models.map(m => this.loadSlot(m)));
+        } finally {
+            if (!preserveExisting) {
+                this.NotifyLoadComplete();
+            }
         }
-        this.loaded.set(true);
-        await Promise.all(models.map(m => this.loadSlot(m)));
     }
 
     private async loadSlot(model: mjBizAppsSonarScoreModelEntity): Promise<void> {

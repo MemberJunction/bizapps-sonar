@@ -10,7 +10,11 @@ import {
     type ScoreBandTransitionRow,
 } from './sonar-active-alerts-widget.component';
 import { SONAR_ENTITY_SCORE_BAND_TRANSITIONS, SONAR_ENTITY_SCORES } from './sonar-widget-base';
-import { StubSonarWidgetProvider, makeOkRunViewResult } from './__tests__/stub-sonar-widget-provider';
+import {
+    StubSonarWidgetProvider,
+    makeOkRunViewResult,
+    type StubRunViewRow,
+} from './__tests__/stub-sonar-widget-provider';
 
 const MODEL_ID = '11111111-1111-4111-8111-111111111111';
 const BAND_SET_ID = '33333333-3333-4333-8333-333333333333';
@@ -76,10 +80,10 @@ describe('SonarActiveAlertsWidgetComponent DOM rendering', () => {
         const provider = new StubSonarWidgetProvider(async (paramsList) =>
             paramsList.map((params) => {
                 if (params.EntityName === SONAR_ENTITY_SCORE_BAND_TRANSITIONS) {
-                    return makeOkRunViewResult<Record<string, unknown>>(transitions);
+                    return makeOkRunViewResult<StubRunViewRow>(transitions);
                 }
                 if (params.EntityName === SONAR_ENTITY_SCORES) {
-                    return makeOkRunViewResult<Record<string, unknown>>([
+                    return makeOkRunViewResult<StubRunViewRow>([
                         {
                             ID: 'score-dom-1',
                             ScoreModelID: MODEL_ID,
@@ -90,7 +94,7 @@ describe('SonarActiveAlertsWidgetComponent DOM rendering', () => {
                         },
                     ]);
                 }
-                return makeOkRunViewResult<Record<string, unknown>>([]);
+                return makeOkRunViewResult<StubRunViewRow>([]);
             }),
         );
 
@@ -157,7 +161,7 @@ describe('SonarActiveAlertsWidgetComponent DOM rendering', () => {
 
         // Empty state render
         component.Provider = new StubSonarWidgetProvider(async (paramsList) =>
-            paramsList.map(() => makeOkRunViewResult<Record<string, unknown>>([])),
+            paramsList.map(() => makeOkRunViewResult<StubRunViewRow>([])),
         );
         await component.loadContent();
         fixture.detectChanges();

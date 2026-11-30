@@ -24,7 +24,11 @@ import {
     type SonarWidgetHostProps,
     type SonarWidgetOpenRecordRequest,
 } from '../../public-api';
-import { StubSonarWidgetProvider, makeOkRunViewResult } from './__tests__/stub-sonar-widget-provider';
+import {
+    StubSonarWidgetProvider,
+    makeOkRunViewResult,
+    type StubRunViewRow,
+} from './__tests__/stub-sonar-widget-provider';
 
 const WIDGETS_DIR = dirname(fileURLToPath(import.meta.url));
 const ANGULAR_SRC_DIR = resolve(WIDGETS_DIR, '../..');
@@ -304,7 +308,7 @@ describe('SonarActiveAlertsWidgetComponent', () => {
         expect(emptyWidget.ErrorMessage).toBeNull();
 
         // 2. Loading state during in-flight RunViews
-        let resolveBatch!: (value: RunViewResult<Record<string, unknown>>[]) => void;
+        let resolveBatch!: (value: RunViewResult<StubRunViewRow>[]) => void;
         const pendingProvider = new StubSonarWidgetProvider(
             () =>
                 new Promise((resolvePromise) => {

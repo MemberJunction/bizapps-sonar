@@ -19,9 +19,12 @@ import {
     UserInfo,
 } from '@memberjunction/core';
 
+export type StubRunViewValue = string | number | boolean | Date | null | undefined;
+export type StubRunViewRow = Record<string, StubRunViewValue>;
+
 export type RunViewsBatchHandler = (
     params: RunViewParams[],
-) => Promise<RunViewResult<Record<string, unknown>>[]>;
+) => Promise<RunViewResult<StubRunViewRow>[]>;
 
 /**
  * Lightweight in-memory `ProviderBase` test double for `@mj-biz-apps/sonar-ng` widget unit and DOM specs.
@@ -111,12 +114,12 @@ export class StubSonarWidgetProvider extends ProviderBase {
 
     public async SetRecordFavoriteStatus(): Promise<void> {}
 
-    protected async InternalRunView<T = Record<string, unknown>>(params: RunViewParams): Promise<RunViewResult<T>> {
+    protected async InternalRunView<T = StubRunViewRow>(params: RunViewParams): Promise<RunViewResult<T>> {
         const [first] = await this.InternalRunViews<T>([params]);
         return first;
     }
 
-    protected async InternalRunViews<T = Record<string, unknown>>(
+    protected async InternalRunViews<T = StubRunViewRow>(
         params: RunViewParams[],
     ): Promise<RunViewResult<T>[]> {
         this.RecordedBatches.push(params);
