@@ -1,0 +1,143 @@
+[
+  {
+    "fields": {
+      "Name": "Sonar",
+      "Description": "Query engagement and health scores, score band transitions, factor contributions, and scoring models; preview models, inspect populations, and trigger recomputes. Installed by the BizApps Sonar app.",
+      "Instructions": "@file:templates/sonar-chief-of-staff.skill.md",
+      "Status": "Active",
+      "ActivationMode": "Auto",
+      "Category": "Analytics",
+      "IconClass": "fa-solid fa-wave-square",
+      "CreatedByUserID": "@lookup:MJ: Users.Name=System"
+    },
+    "relatedEntities": {
+      "MJ: AI Agent Skills": [
+        {
+          "fields": {
+            "AgentID": "@lookup:MJ: AI Agents.Name=Chief of Staff",
+            "SkillID": "@parent:ID",
+            "Status": "Active"
+          },
+          "primaryKey": {
+            "ID": "7FFE2242-D04E-4D68-AF43-40E5D759E7C7"
+          }
+        }
+      ],
+      "MJ: AI Skill Actions": [
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Find Models",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "D43CF731-AEB7-4F85-AC99-CD7DE338F450"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Describe Model",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "D2AF0B71-9D39-459B-84D4-68EAE8B96596"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Count Population",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "6336125B-602A-42B9-BEC9-1518DC749309"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Preview Model",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "28EC417A-5722-41C6-A1C4-FAD411F51EFF"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Recompute Model",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "8E10E878-7413-4D29-90CB-6B48DC194B6C"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Find Entities",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "A0C76541-846A-4675-A7F1-F99ECD22D708"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: List Related Entities",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "0DEE348B-88B9-4FA5-B450-2E618C4D082C"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Sonar: Run Authoring Agent",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "80270AE5-A8F8-4466-B58C-37E5695AA0D8"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Get Records",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "50A19C12-3D5E-4B7A-9E12-8C4D6E7F9011"
+          }
+        },
+        {
+          "fields": {
+            "SkillID": "@parent:ID",
+            "ActionID": "@lookup:MJ: Actions.Name=Get Record",
+            "Role": "Tool",
+            "ExposeToModel": true
+          },
+          "primaryKey": {
+            "ID": "50A19C12-3D5E-4B7A-9E12-8C4D6E7F9012"
+          }
+        }
+      ]
+    },
+    "primaryKey": {
+      "ID": "E19FF778-F00A-493B-96A1-BF7899295FFD"
+    }
+  }
+]

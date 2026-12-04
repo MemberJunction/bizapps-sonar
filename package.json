@@ -1,6 +1,6 @@
 {
   "name": "bizapps-sonar",
-  "version": "1.0.0",
+  "version": "6.3.0-edge.1",
   "license": "BUSL-1.1",
   "description": "Sonar - Configurable engagement scoring engine built as a MemberJunction Open App",
   "workspaces": [
@@ -36,7 +36,10 @@
     "check:seed-cadence": "node scripts/check-release-seed-cadence.mjs",
     "check:seed-cadence:test": "node scripts/check-release-seed-cadence.spec.mjs",
     "check:pg-parity": "node scripts/check-pg-parity.mjs",
-    "check:teardown-tolerance": "node scripts/check-teardown-version-tolerance.mjs"
+    "check:teardown-tolerance": "node scripts/check-teardown-version-tolerance.mjs",
+    "seed:showcase": "node scripts/seed-more-cheese-sonar.mjs",
+    "test:integration:live": "node test-harnesses/integration-live.mjs",
+    "screenshots:refresh": "node scripts/capture-readme-screenshots.mjs"
   },
   "repository": {
     "type": "git",
@@ -78,9 +81,5 @@
       "@memberjunction/core": "^6.3.0-edge.1",
       "@memberjunction/global": "^6.3.0-edge.1"
     }
-  },
-  "dependencies": {
-    "apexcharts": "^5.16.0",
-    "ng-apexcharts": "^2.4.0"
   }
 }

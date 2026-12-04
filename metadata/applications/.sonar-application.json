@@ -46,6 +46,83 @@
       }
     ]
   },
+  "relatedEntities": {
+    "MJ: Components": [
+      {
+        "fields": {
+          "ApplicationID": "@parent:ID",
+          "Name": "SonarActiveAlertsWidget",
+          "Namespace": "Sonar/Widgets",
+          "Version": "1.0.0",
+          "Title": "Active Alerts",
+          "Description": "Unhandled worsening score band transitions and critical threshold alerts across Sonar scoring models.",
+          "Type": "Widget",
+          "Status": "Published",
+          "ApprovalStatus": "Approved",
+          "ExecutionMode": "Compiled",
+          "DriverClass": "SonarActiveAlertsWidget",
+          "Icon": "fa-solid fa-bell",
+          "Category": "Alerts & Monitoring",
+          "SupportedSurfaces": "home,dashboard,desktop-widget",
+          "Specification": {
+            "name": "SonarActiveAlertsWidget",
+            "namespace": "Sonar/Widgets",
+            "version": "1.0.0",
+            "title": "Active Alerts",
+            "description": "Unhandled worsening score band transitions and critical threshold alerts across Sonar scoring models.",
+            "type": "widget",
+            "driverClass": "SonarActiveAlertsWidget",
+            "defaultColSpan": 6,
+            "supportedSurfaces": [
+              "home",
+              "dashboard",
+              "desktop-widget"
+            ]
+          }
+        },
+        "primaryKey": {
+          "ID": "6B0FF209-34ED-4306-BE29-7723A1E062FF"
+        }
+      },
+      {
+        "fields": {
+          "ApplicationID": "@parent:ID",
+          "Name": "SonarSignalHealthWidget",
+          "Namespace": "Sonar/Widgets",
+          "Version": "1.0.0",
+          "Title": "Signal Health",
+          "Description": "Monitors Sonar scoring signal governance, recompute execution health, and factor data coverage.",
+          "Type": "Widget",
+          "Status": "Published",
+          "ApprovalStatus": "Approved",
+          "ExecutionMode": "Compiled",
+          "DriverClass": "SonarSignalHealthWidget",
+          "Icon": "fa-solid fa-signal",
+          "Category": "Signals & Monitoring",
+          "SupportedSurfaces": "home,dashboard,mobile,tray",
+          "Specification": {
+            "name": "SonarSignalHealthWidget",
+            "namespace": "Sonar/Widgets",
+            "version": "1.0.0",
+            "title": "Signal Health",
+            "description": "Monitors Sonar scoring signal governance, recompute execution health, and factor data coverage.",
+            "type": "widget",
+            "driverClass": "SonarSignalHealthWidget",
+            "defaultColSpan": 6,
+            "supportedSurfaces": [
+              "home",
+              "dashboard",
+              "mobile",
+              "tray"
+            ]
+          }
+        },
+        "primaryKey": {
+          "ID": "4CAA1889-FC90-4C67-8049-2C72AF05FE20"
+        }
+      }
+    ]
+  },
   "primaryKey": {
     "ID": "4F9477FB-BC8B-4CA9-A4FE-C0FB45496285"
   },
