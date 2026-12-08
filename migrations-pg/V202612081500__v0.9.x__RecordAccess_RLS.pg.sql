@@ -22,10 +22,10 @@ BEGIN
         ALTER TABLE "${flyway:defaultSchema}"."Score"
             ADD COLUMN "AnchorRecordUUID" uuid GENERATED ALWAYS AS (
                 CASE
-                    WHEN "AnchorRecordID" ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN substring("AnchorRecordID" FROM 4 FOR 36)::uuid
-                    WHEN "AnchorRecordID" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN "AnchorRecordID"::uuid
+                    WHEN btrim("AnchorRecordID") ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN substring(btrim("AnchorRecordID") FROM 4 FOR 36)::uuid
+                    WHEN btrim("AnchorRecordID") ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN btrim("AnchorRecordID")::uuid
                     ELSE NULL
                 END
             ) STORED;
@@ -47,10 +47,10 @@ BEGIN
         ALTER TABLE "${flyway:defaultSchema}"."ScoreHistory"
             ADD COLUMN "AnchorRecordUUID" uuid GENERATED ALWAYS AS (
                 CASE
-                    WHEN "AnchorRecordID" ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN substring("AnchorRecordID" FROM 4 FOR 36)::uuid
-                    WHEN "AnchorRecordID" ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        THEN "AnchorRecordID"::uuid
+                    WHEN btrim("AnchorRecordID") ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN substring(btrim("AnchorRecordID") FROM 4 FOR 36)::uuid
+                    WHEN btrim("AnchorRecordID") ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN btrim("AnchorRecordID")::uuid
                     ELSE NULL
                 END
             ) STORED;

@@ -26,6 +26,9 @@ describe('bizapps-sonar — Record Access Slice 7B Metadata & Dual-DB Migration 
     it('ships dual-DB migrations with persisted AnchorRecordUUID on Score & ScoreHistory and atomic backfill-before-flip', () => {
         const ss = fs.readFileSync(path.join(REPO_ROOT, 'migrations/V202612081500__v0.9.x__RecordAccess_RLS.sql'), 'utf8');
         const pg = fs.readFileSync(path.join(REPO_ROOT, 'migrations-pg/V202612081500__v0.9.x__RecordAccess_RLS.pg.sql'), 'utf8');
+        expect(ss.indexOf('SET QUOTED_IDENTIFIER ON;')).toBeLessThan(
+            ss.indexOf('ALTER TABLE [${flyway:defaultSchema}].[Score] ADD [AnchorRecordUUID] AS TRY_CONVERT')
+        );
         expect(ss).toContain('ALTER TABLE [${flyway:defaultSchema}].[Score] ADD [AnchorRecordUUID] AS TRY_CONVERT');
         expect(ss).toContain('ALTER TABLE [${flyway:defaultSchema}].[ScoreHistory] ADD [AnchorRecordUUID] AS TRY_CONVERT');
         expect(pg).toContain('ALTER TABLE "${flyway:defaultSchema}"."Score"');

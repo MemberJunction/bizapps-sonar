@@ -19,11 +19,21 @@
 -- =============================================================================
 
 
+
+SET ANSI_NULLS ON;
+
+GO
+
+SET QUOTED_IDENTIFIER ON;
+
+GO
+
+
 -- 1. Persisted computed RecordUUID columns & filtered indexes
 
 IF COL_LENGTH(N'${flyway:defaultSchema}.Score', N'AnchorRecordUUID') IS NULL
 BEGIN
-    ALTER TABLE [${flyway:defaultSchema}].[Score] ADD [AnchorRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN [AnchorRecordID] LIKE N'ID|%' THEN SUBSTRING([AnchorRecordID], 4, 36) ELSE [AnchorRecordID] END) PERSISTED;
+    ALTER TABLE [${flyway:defaultSchema}].[Score] ADD [AnchorRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN LTRIM(RTRIM([AnchorRecordID])) LIKE N'ID|%' THEN SUBSTRING(LTRIM(RTRIM([AnchorRecordID])), 4, 36) ELSE LTRIM(RTRIM([AnchorRecordID])) END) PERSISTED;
 END;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_Score_AnchorEntityID_AnchorRecordUUID' AND object_id = OBJECT_ID(N'[${flyway:defaultSchema}].[Score]'))
@@ -36,7 +46,7 @@ GO
 
 IF COL_LENGTH(N'${flyway:defaultSchema}.ScoreHistory', N'AnchorRecordUUID') IS NULL
 BEGIN
-    ALTER TABLE [${flyway:defaultSchema}].[ScoreHistory] ADD [AnchorRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN [AnchorRecordID] LIKE N'ID|%' THEN SUBSTRING([AnchorRecordID], 4, 36) ELSE [AnchorRecordID] END) PERSISTED;
+    ALTER TABLE [${flyway:defaultSchema}].[ScoreHistory] ADD [AnchorRecordUUID] AS TRY_CONVERT(UNIQUEIDENTIFIER, CASE WHEN LTRIM(RTRIM([AnchorRecordID])) LIKE N'ID|%' THEN SUBSTRING(LTRIM(RTRIM([AnchorRecordID])), 4, 36) ELSE LTRIM(RTRIM([AnchorRecordID])) END) PERSISTED;
 END;
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_ScoreHistory_AnchorEntityID_AnchorRecordUUID' AND object_id = OBJECT_ID(N'[${flyway:defaultSchema}].[ScoreHistory]'))
