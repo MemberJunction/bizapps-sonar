@@ -7,7 +7,7 @@
     "Icon": "fa-solid fa-wave-square",
     "DefaultForNewUser": false,
     "Color": "#6366F1",
-    "DefaultSequence": 2000,
+    "DefaultSequence": 590,
     "DefaultNavItems": [
       {
         "Label": "Overview",
