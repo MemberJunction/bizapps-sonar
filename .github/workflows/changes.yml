@@ -101,6 +101,15 @@ jobs:
             for file in $NEW_FILES; do
               basename=$(basename "$file")
               timestamp=$({ grep -oE '^V[0-9]{12}' || true; } <<< "$basename" | sed 's/^V//')
+              # Allow historical PostgreSQL counterpart backfills when the paired T-SQL migration already exists on base.
+              if [ "$dir" = "migrations-pg" ]; then
+                stem="${basename%.pg.sql}"
+                stem="${stem%.pg-only.sql}"
+                stem="${stem%.pgonly.sql}"
+                if git cat-file -e "$BASE_SHA:migrations/${stem}.sql" 2>/dev/null; then
+                  continue
+                fi
+              fi
               if [ -n "$timestamp" ] && [ "$timestamp" -le "$MAX_EXISTING" ]; then
                 echo "::error::$dir/$basename has timestamp ($timestamp) <= max existing in $dir/ ($MAX_EXISTING)"
                 exit 1
