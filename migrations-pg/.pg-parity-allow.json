@@ -1,0 +1,7 @@
+{
+  "reason": "Two post-baseline SQL Server migrations are deliberately omitted from migrations-pg/ so PostgreSQL hosts on the released v0.7.0 tag (current version 202610110200) can upgrade with outOfOrder disabled: (1) V202607202300__v0.3.x_Agent_Tool_Surface.sql is already applied on PostgreSQL under V202607202301__v0.3.x_Agent_Tool_Surface.pg.sql (identical logical migration differing by one second); (2) V202607272000__v0.5.x_Timestamps_To_DateTimeOffset.sql (datetime2->datetimeoffset) never affected PostgreSQL because B202607171700 already declares all 13 columns timestamptz (see #45).",
+  "unported": [
+    "V202607202300__v0.3.x_Agent_Tool_Surface.sql",
+    "V202607272000__v0.5.x_Timestamps_To_DateTimeOffset.sql"
+  ]
+}
