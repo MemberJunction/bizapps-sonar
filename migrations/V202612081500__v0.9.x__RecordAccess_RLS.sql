@@ -40,7 +40,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_Score_AnchorEntityID
 BEGIN
     CREATE NONCLUSTERED INDEX [IDX_Score_AnchorEntityID_AnchorRecordUUID]
         ON [${flyway:defaultSchema}].[Score] ([AnchorEntityID], [AnchorRecordUUID])
-        WHERE [AnchorRecordUUID] IS NOT NULL;
+        WHERE [AnchorEntityID] IS NOT NULL;
 END;
 GO
 
@@ -53,7 +53,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IDX_ScoreHistory_AnchorE
 BEGIN
     CREATE NONCLUSTERED INDEX [IDX_ScoreHistory_AnchorEntityID_AnchorRecordUUID]
         ON [${flyway:defaultSchema}].[ScoreHistory] ([AnchorEntityID], [AnchorRecordUUID])
-        WHERE [AnchorRecordUUID] IS NOT NULL;
+        WHERE [AnchorEntityID] IS NOT NULL;
 END;
 GO
 
