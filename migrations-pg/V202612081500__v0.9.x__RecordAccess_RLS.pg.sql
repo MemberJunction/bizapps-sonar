@@ -34,7 +34,7 @@ END $mj_col$;
 
 CREATE INDEX IF NOT EXISTS "IDX_Score_AnchorEntityID_AnchorRecordUUID"
     ON "${flyway:defaultSchema}"."Score" ("AnchorEntityID", "AnchorRecordUUID")
-    WHERE "AnchorRecordUUID" IS NOT NULL;
+    WHERE "AnchorEntityID" IS NOT NULL;
 
 DO $mj_col$
 BEGIN
@@ -59,7 +59,7 @@ END $mj_col$;
 
 CREATE INDEX IF NOT EXISTS "IDX_ScoreHistory_AnchorEntityID_AnchorRecordUUID"
     ON "${flyway:defaultSchema}"."ScoreHistory" ("AnchorEntityID", "AnchorRecordUUID")
-    WHERE "AnchorRecordUUID" IS NOT NULL;
+    WHERE "AnchorEntityID" IS NOT NULL;
 
 
 -- 2. Declarative EntityAccessPolicy metadata
