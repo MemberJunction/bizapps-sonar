@@ -122,16 +122,22 @@ export function maxBumpLevel(levels) {
  * postcondition (`checkPostconditions`) rather than defended by cleverness here.
  */
 export function incrementVersion(currentVersion, level) {
-    const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(currentVersion ?? ''));
-    if (!parts) {
+    if (!Object.hasOwn(BUMP_RANK, level)) {
+        throw new Error(`release-prep: ${JSON.stringify(level)} is not a bump level (patch, minor, major)`);
+    }
+    const raw = String(currentVersion ?? '');
+    const parts = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/.exec(raw);
+    const hasPrerelease = parts !== null && raw.includes('-');
+    // Prerelease baselines (e.g. `6.3.0-edge.1` when transitioning to a new release-line major)
+    // unambiguously advance to `<major+1>.0.0` on a `major` bump under `semver.inc` / changesets,
+    // whereas `minor` and `patch` on a prerelease strip or shift the prerelease tag in ways that
+    // depend on pre-mode and must still stop for a human.
+    if (!parts || (hasPrerelease && level !== 'major')) {
         throw new Error(
             `release-prep cannot increment ${JSON.stringify(currentVersion)}: it is not a plain ` +
                 'MAJOR.MINOR.PATCH version. changesets only produces prerelease versions in `pre` mode, ' +
                 'which this repo does not use — so this is a hand edit that needs a human.',
         );
-    }
-    if (!Object.hasOwn(BUMP_RANK, level)) {
-        throw new Error(`release-prep: ${JSON.stringify(level)} is not a bump level (patch, minor, major)`);
     }
     const [major, minor, patch] = parts.slice(1).map(Number);
     if (level === 'major') return `${major + 1}.0.0`;

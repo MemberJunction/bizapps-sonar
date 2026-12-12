@@ -203,9 +203,16 @@ test('a patch bump above 1.0 moves the patch', () => {
 });
 
 // changesets only produces prerelease versions in `pre` mode, which this repo does not use — so a
-// prerelease here is a hand edit, and guessing at its successor would be worse than stopping.
-test('a prerelease version throws rather than being guessed at', () => {
+// prerelease here is a hand edit, and guessing at its minor/patch successor would be worse than
+// stopping. A major bump from an edge baseline (e.g. `6.3.0-edge.1` -> `7.0.0`) is unambiguous
+// under semver.inc / changesets and is how a new release-line major graduates from next.
+test('a prerelease version throws on minor or patch rather than being guessed at', () => {
     assert.throws(() => incrementVersion('0.10.0-rc.1', 'minor'), /MAJOR\.MINOR\.PATCH/);
+    assert.throws(() => incrementVersion('6.3.0-edge.1', 'patch'), /MAJOR\.MINOR\.PATCH/);
+});
+
+test('a major bump from a prerelease baseline advances to the next major', () => {
+    assert.equal(incrementVersion('6.3.0-edge.1', 'major'), '7.0.0');
 });
 
 test('a non-version string throws', () => {

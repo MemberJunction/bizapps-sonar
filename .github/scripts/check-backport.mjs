@@ -14,8 +14,8 @@
 //             -x), and that <sha> is on `next`. A commit without one comes from resolving a
 //             cherry-pick conflict by hand: the PR then needs the `backport-adjusted` label, and
 //             still at least one commit that is proven. Exempt: the release PRs the App opens
-//             (`changeset-release/*`, `release-back-merge/*`), and a line cut, which carries the
-//             `line-cut` label added by a maintainer or admin.
+//             (`changeset-release/*`, `release-back-merge/*`, `release/v*`, `chore/backmerge-v*`),
+//             and a line cut, which carries the `line-cut` label added by a maintainer or admin.
 //
 // Usage:  node check-backport.mjs labels     --base <merge-base sha> --labels '<json array>' [--record release-lines.json]
 //         node check-backport.mjs provenance --base <merge-base sha> --labels '<json array>' [--next origin/next]
@@ -31,7 +31,7 @@ import { Stem } from './check-line-migrations.mjs';
 
 const BACKPORT_LABEL = /^backport (lts\/\d+\.\d+)$/;
 const CHERRY = /\(cherry picked from commit ([0-9a-f]{7,40})\)/g;
-const APP_HEADS = ['changeset-release/', 'release-back-merge/'];
+const APP_HEADS = ['changeset-release/', 'release-back-merge/', 'release/v', 'chore/backmerge-v'];
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
