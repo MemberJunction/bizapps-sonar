@@ -1,3 +1,4 @@
+<mj-page-layout>
 <div class="sonar-page sonar-page--railed sonar-builder">
 
     <!-- Toolbar -->
@@ -406,7 +407,7 @@
                                         <span [class]="'sonar-bandrow__pct sonar-text--' + b.band">{{ b.pct }}%</span>
                                     </button>
                                     @if (editingBandKey() === b.band) {
-                                        <div class="sonar-bandpop" (click)="$event.stopPropagation()">
+                                        <div class="sonar-bandpop" role="presentation" (click)="$event.stopPropagation()">
                                             <div class="sonar-bandpop__title">Edit band</div>
                                             <label class="sonar-bandpop__field">Label
                                                 <input class="sonar-input sonar-bandpop__input" type="text" [ngModel]="bandDraftLabel()" (ngModelChange)="bandDraftLabel.set($event)" (keydown.enter)="saveBandRange()" (keydown.escape)="closeBandEditor()" />
@@ -437,7 +438,7 @@
                             @if (!addingBand()) {
                                 <button type="button" class="sonar-bandadd__trigger" (click)="openAddBand()"><i class="fa-solid fa-plus"></i> Add band</button>
                             } @else {
-                                <div class="sonar-bandpop sonar-bandpop--inline" (click)="$event.stopPropagation()">
+                                <div class="sonar-bandpop sonar-bandpop--inline" role="presentation" (click)="$event.stopPropagation()">
                                     <div class="sonar-bandpop__title">New band</div>
                                     <label class="sonar-bandpop__field">Label
                                         <input class="sonar-input" type="text" placeholder="e.g. Watch" [ngModel]="bandDraftLabel()" (ngModelChange)="bandDraftLabel.set($event)" (keydown.enter)="createBand()" (keydown.escape)="closeAddBand()" />
@@ -506,7 +507,7 @@
     <!-- Modals: Factor builder · Publish · New model -->
     @if (activeView() !== 'rubric') {
         <div class="sonar-modal">
-            <div class="sonar-modal__scrim" (click)="closeFactorBuilder()"></div>
+            <div class="sonar-modal__scrim" role="button" tabindex="0" aria-label="Close modal" (click)="closeFactorBuilder()" (keydown.escape)="closeFactorBuilder()"></div>
             <div class="sonar-modal__panel sonar-modal__panel--lg" [class.sonar-modal__panel--xl]="activeView() === 'factor'">
                 @if (activeView() === 'newModel') {
                     <sonar-model-setup (created)="onModelCreated($event)" (close)="activeView.set('rubric')"></sonar-model-setup>
@@ -539,3 +540,4 @@
 
 <!-- Floating Sonar Assistant copilot -->
 <sonar-copilot-launcher></sonar-copilot-launcher>
+</mj-page-layout>

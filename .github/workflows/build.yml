@@ -10,9 +10,9 @@ on:
   # hangs on "Expected — Waiting for status" forever; a job skipped by an `if:` reports `skipped`,
   # which a required check treats as passing. The path list therefore lives in the `scope` job.
   push:
-    branches: [next, main]
+    branches: [next, main, 'lts/**']
   pull_request:
-    branches: [next, main]
+    branches: [next, main, 'lts/**']
 
 concurrency:
   group: build-${{ github.ref }}
@@ -40,6 +40,8 @@ jobs:
   #     `tsconfig.` is not a prefix pattern, so both are named exactly.
   #   - migrations/ and migrations-pg/: check:pg-parity runs here and nowhere else on a PR, and a
   #     PG-only migration PR is a normal shape.
+  #   - migrations-teardown/ and migrations-teardown-pg/: check:teardown-tolerance runs here and
+  #     checks every teardown statement against the oldest MJ mj-app.json supports (issue #56).
   #   - .github/: the boundary gate, the validator self-test, and check-release-pushes.mjs (which
   #     reads every workflow) all run here, so a PR editing only a gate must still run the gate.
   #   - ci/: the release scripts that pushed straight to main and next lived here
@@ -91,6 +93,8 @@ jobs:
             scripts/ \
             migrations/ \
             migrations-pg/ \
+            migrations-teardown/ \
+            migrations-teardown-pg/ \
             .github/ \
             ci/ \
             mj-app.json >> "$GITHUB_OUTPUT"
@@ -113,7 +117,7 @@ jobs:
     # the head SHA, which is visible in the run list. Revisit if the concurrency group changes.
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -129,8 +133,11 @@ jobs:
       - name: Validate repository.url in packages
         run: ./.github/scripts/validate-package-repository.sh
 
+      # PRs into next (and next itself) build against MJ next and the sibling apps' next, from
+      # source, in one generated pnpm workspace; release PRs and lts/* lines install the committed
+      # lockfile, i.e. the published versions. See .github/actions/ci-install/action.yml.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        uses: ./.github/actions/ci-install
 
       # The release scripts' own specs. They run nowhere else on a PR, and each guards a step of
       # publish.yml or release-prep.yml, where a broken script is found only at release time.
@@ -167,3 +174,7 @@ jobs:
 
       - name: PostgreSQL parity gate
         run: pnpm run check:pg-parity
+
+      # Teardown must run on the oldest MJ mj-app.json supports (issue #56).
+      - name: Teardown version-tolerance gate
+        run: pnpm run check:teardown-tolerance

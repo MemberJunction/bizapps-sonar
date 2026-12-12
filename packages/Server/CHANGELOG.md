@@ -1,5 +1,36 @@
 # @mj-biz-apps/sonar-server
 
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+
+### Patch Changes
+
+- 31c1e55: Uninstall now works on every MJ version Sonar supports (#56). The teardown scripts are generated from the FK graph of a newer MJ than the declared floor (6.1.5), so they named two tables MJ 6.1.5 does not have (`ScheduledAction`, `ScheduledActionParam`) and two columns it does not have (`ContentSource.ScheduledActionID`, `AIPromptRun.AgentRunID`), and teardown failed on 6.1.5 with "Invalid column name" / "Invalid object name". The generator now wraps every statement that names something the floor lacks in a version guard (dynamic SQL behind `OBJECT_ID`/`COL_LENGTH` on SQL Server, a `DO` block behind `information_schema` on PostgreSQL), using a committed snapshot of MJ 6.1.5's core schema. A new gate, `check:teardown-tolerance`, runs in CI and fails when a teardown statement names anything missing from the floor without a guard, or when `mjVersionRange`'s floor and the snapshot disagree.
+- Updated dependencies [da887f9]
+- Updated dependencies [0f58f0b]
+- Updated dependencies [465426b]
+- Updated dependencies [ca6b819]
+- Updated dependencies [dc8d240]
+- Updated dependencies [03cb5ef]
+- Updated dependencies [332ec09]
+- Updated dependencies [7ec598b]
+- Updated dependencies [31a7cdc]
+- Updated dependencies [e9cacf6]
+- Updated dependencies [8a36e05]
+- Updated dependencies [2d0684b]
+- Updated dependencies [548fdf8]
+  - @mj-biz-apps/sonar-actions@7.0.0
+  - @mj-biz-apps/sonar-entities@7.0.0
+  - @mj-biz-apps/sonar-core-entities-server@7.0.0
+
 ## 0.7.0
 
 ### Minor Changes

@@ -1,5 +1,25 @@
 # @mj-biz-apps/sonar-entities
 
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 465426b: Fix SQL Server `Msg 10609` filtered-index creation failure in `V202612081500__v0.9.x__RecordAccess_RLS` (and its PostgreSQL twin) by filtering on the non-computed `AnchorEntityID` column instead of persisted computed `AnchorRecordUUID` columns.
+- dc8d240: Add all 7 missing PostgreSQL migration counterparts (`V202606121005`, `V202606241200`, `V202606241205`, `V202607142340`, `V202607202300`, `V202607272000`, and native PG `SaveReturnMode = datestamps_only` stored procedures in `V202610171645`) and remove `.pg-parity-allow.json` for 100% PostgreSQL migration parity (0 debt).
+- 03cb5ef: `metadata/entities/.polymorphic-fk-entity-fields.json` gives every `MJ: Entity Fields` entry a `primaryKey` lookup (`@lookup:MJ: Entity Fields.EntityID=@lookup:MJ: Entities.Name=<entity>&Name=<field>`). The entries had none, and `mj sync push` creates a new row for any record without a `primaryKey`, so on a fresh database it tried to insert a second field row with a NULL `EntityID` and the app's whole metadata push rolled back. With the lookup, push updates the field row CodeGen created and sets its `EntityIDFieldName`.
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+- e9cacf6: Configure `SaveReturnMode: "datestamps_only"` on `MJ_BizApps_Sonar: Score Histories`, `MJ_BizApps_Sonar: Score Factor Contributions`, and `MJ_BizApps_Sonar: Score Model Audit Events` and ship regenerated `spCreate*` and `spUpdate*` stored procedures.
+
+### Patch Changes
+
+- da887f9: Dependency ranges are caret: `zod` is `^3.24.4` instead of `~3.24.4`.
+- 548fdf8: Add shared `SonarEngineBase` (`BaseEngine` + `BaseSingleton` + `@RegisterForStartup`) for bounded Sonar configuration/taxonomy caching with active `ProviderToUse`, RLS-aware `CacheLocal`, `CanRead` gating, `ObserveProperty` streams, and O(1) lookup helpers; collapse unbatched `RunView` waterfalls and N+1 loops into `RunViews` batches with `ResultType: 'simple'` + `Fields`; replace raw SQL subquery in `ScorePersister` with RLS-safe two-step chunked reads; and document the 5-Rule BizApps Performance & Caching Standard in `CLAUDE.md` and `AGENTS.md`.
+
 ## 0.7.0
 
 ### Minor Changes

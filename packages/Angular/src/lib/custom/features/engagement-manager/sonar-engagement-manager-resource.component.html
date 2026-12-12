@@ -1,3 +1,4 @@
+<mj-page-layout>
 <div class="sonar-page sonar-page--railed sonar-mgr">
     <div class="sonar-page__header">
         <div class="sonar-page__heading">
@@ -205,6 +206,9 @@
                                                             @if (selectedStale()) { <span class="sonar-neg sonar-drill__stale">⚠ older than live v{{ currentVersionNumber() }} — recompute to refresh</span> }
                                                         </div>
                                                     }
+                                                    <button type="button" class="sonar-btn sonar-btn--ghost sonar-drill__open" [disabled]="!canOpenRecord()" (click)="openSelectedRecord()" title="Open this record">
+                                                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open record
+                                                    </button>
                                                 </div>
 
                                                 <div class="sonar-drill__score">
@@ -315,3 +319,4 @@
 
 <!-- Floating Sonar Assistant copilot (available on every surface) -->
 <sonar-copilot-launcher></sonar-copilot-launcher>
+</mj-page-layout>

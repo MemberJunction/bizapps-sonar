@@ -6,12 +6,13 @@ import {
     ResolvedRelatedSource,
 } from "../factors/filter";
 import { resolveRelatedExistsSource } from "../factors/relatedExists";
+import { isBusinessEntity } from "../metadata/entityScope";
 import {
     mjBizAppsSonarScoreModelEntity,
     mjBizAppsSonarModelFactorEntity,
     mjBizAppsSonarFactorEntity,
-    mjBizAppsSonarScoreBandEntity,
     mjBizAppsSonarScoreRecomputeRunEntity,
+    SonarEngineBase,
 } from "@mj-biz-apps/sonar-entities";
 import { FactorEvaluationContext, FactorResult } from "../contracts/IFactorEvaluator";
 import { FactorCompiler, FactorReadPath } from "../factors/FactorCompiler";
@@ -309,6 +310,11 @@ export class RecomputeOrchestrator {
         modelId: string,
         contextUser: UserInfo,
     ): Promise<mjBizAppsSonarScoreModelEntity> {
+        await SonarEngineBase.Instance.Config(false, contextUser);
+        const cached = SonarEngineBase.Instance.GetModelById(modelId);
+        if (cached) {
+            return cached;
+        }
         const md = new Metadata();
         const model = await md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(
             "MJ_BizApps_Sonar: Score Models",
@@ -343,7 +349,7 @@ export class RecomputeOrchestrator {
             );
         }
         const pkFields = anchorEntity.PrimaryKeys.map((pk) => pk.Name);
-        const extraFilter = this.compilePopulationFilter(model, anchorEntity);
+        const extraFilter = this.compilePopulationFilter(model, anchorEntity, contextUser);
         const rv = new RunView();
         // Record<string, unknown> (not string): an anchor PK can be int/uuid/string, and CompositeKey
         // preserves each value's type — so the row map must not pre-coerce everything to string.
@@ -401,13 +407,34 @@ export class RecomputeOrchestrator {
                 `RecomputeOrchestrator: anchor entity ${model.AnchorEntityID} not found in metadata.`,
             );
         }
-        const extraFilter = this.compilePopulationFilter(model, anchorEntity);
-        const total = await this.countAnchors(anchorEntity, null, contextUser);
-        // No filter → the scoped count IS the total; skip the redundant second query.
-        const scoped = extraFilter === null
-            ? total
-            : await this.countAnchors(anchorEntity, extraFilter, contextUser);
-        return { scoped, total, filtered: extraFilter !== null };
+        const extraFilter = this.compilePopulationFilter(model, anchorEntity, contextUser);
+        if (extraFilter === null) {
+            const total = await this.countAnchors(anchorEntity, null, contextUser);
+            return { scoped: total, total, filtered: false };
+        }
+        // Filtered model: batch both count_only reads into a single RunViews round trip.
+        const [totalRes, scopedRes] = await new RunView().RunViews(
+            [
+                { EntityName: anchorEntity.Name, ResultType: "count_only" },
+                { EntityName: anchorEntity.Name, ResultType: "count_only", ExtraFilter: extraFilter },
+            ],
+            contextUser,
+        );
+        if (!totalRes?.Success) {
+            throw new Error(
+                `RecomputeOrchestrator: population count for '${anchorEntity.Name}' failed: ${totalRes?.ErrorMessage ?? "unknown error"}.`,
+            );
+        }
+        if (!scopedRes?.Success) {
+            throw new Error(
+                `RecomputeOrchestrator: population count for '${anchorEntity.Name}' failed: ${scopedRes?.ErrorMessage ?? "unknown error"}.`,
+            );
+        }
+        return {
+            scoped: scopedRes.TotalRowCount ?? 0,
+            total: totalRes.TotalRowCount ?? 0,
+            filtered: true,
+        };
     }
 
     /** One count_only read over the anchor entity, optionally narrowed. Fails loud for the same
@@ -441,6 +468,7 @@ export class RecomputeOrchestrator {
     private compilePopulationFilter(
         model: mjBizAppsSonarScoreModelEntity,
         anchorEntity: EntityInfo,
+        contextUser: UserInfo,
     ): string | null {
         const raw = model.PopulationFilter;
         if (!raw || raw.trim().length === 0) {
@@ -456,11 +484,45 @@ export class RecomputeOrchestrator {
         }
         const validColumns = anchorEntity.Fields.map((f) => f.Name);
         // Related-record leaves ("People that have a Member Profile") resolve against metadata here;
-        // the compiler itself stays pure.
+        // the compiler itself stays pure. Each resolved entity passes the same scope + Read gate the
+        // factor compiler applies (assertRelatedEntityReadable below) before its table name can reach
+        // the filter text.
         const md = new Metadata();
-        const relatedResolver = (node: RelatedExistsDescriptor): ResolvedRelatedSource =>
-            resolveRelatedExistsSource(anchorEntity, md.EntityByName(node.relatedEntity), node);
+        const relatedResolver = (node: RelatedExistsDescriptor): ResolvedRelatedSource => {
+            const related = md.EntityByName(node.relatedEntity);
+            if (related) {
+                this.assertRelatedEntityReadable(related, contextUser);
+            }
+            return resolveRelatedExistsSource(anchorEntity, related, node);
+        };
         return compileFilterInline(parsed, validColumns, { relatedResolver });
+    }
+
+    /**
+     * SECURITY GATE for a population filter's related-exists table — the same two checks the factor
+     * compiler applies to every table its compiled SQL can touch (FactorCompiler.assertEntityReadable).
+     * The related-exists leaf becomes a subquery over the related entity's BASE TABLE inside the
+     * RunView ExtraFilter, and RunView enforces entity permissions only on the MAIN (anchor) entity —
+     * the subqueried table escapes both entity permissions and Row-Level Security. So before its table
+     * name reaches the filter text: (1) it must be a business entity (never `__mj` / Sonar-internal
+     * plumbing), and (2) the calling user must hold Read on it, because the database will not check
+     * either later.
+     */
+    private assertRelatedEntityReadable(entity: EntityInfo, contextUser: UserInfo): void {
+        if (!isBusinessEntity(entity)) {
+            throw new Error(
+                `RecomputeOrchestrator: population filter references entity '${entity.Name}', which is ` +
+                    `not a business entity — framework/Sonar-internal schemas cannot be read by a population filter.`,
+            );
+        }
+        // GetUserPermisions returns null on an internal error — treat that as denied (fail closed).
+        const permissions = entity.GetUserPermisions(contextUser);
+        if (!permissions?.CanRead) {
+            throw new Error(
+                `RecomputeOrchestrator: the calling user does not have Read permission on entity ` +
+                    `'${entity.Name}', so this model's population filter cannot be compiled.`,
+            );
+        }
     }
 
     /** For each rubric row: compile its factor, evaluate it over the population, normalize the results. */
@@ -531,41 +593,45 @@ export class RecomputeOrchestrator {
         return weighted;
     }
 
-    /** The model's rubric rows (factor bindings + weights). */
+    /** The model's rubric rows (factor bindings + weights), served from SonarEngineBase cache. */
     private async loadRubric(
         model: mjBizAppsSonarScoreModelEntity,
         contextUser: UserInfo,
     ): Promise<mjBizAppsSonarModelFactorEntity[]> {
-        const rv = new RunView();
-        const result = await rv.RunView<mjBizAppsSonarModelFactorEntity>(
-            {
-                EntityName: "MJ_BizApps_Sonar: Model Factors",
-                ExtraFilter: `ScoreModelID='${model.ID}'`,
-                ResultType: "entity_object",
-            },
-            contextUser,
-        );
-        return result.Success ? (result.Results ?? []) : [];
+        await SonarEngineBase.Instance.Config(false, contextUser);
+        return SonarEngineBase.Instance.GetModelFactorsForModel(model.ID);
     }
 
-    /** Batch-load every Factor referenced by the rubric, keyed by ID. */
+    /** Resolve every Factor referenced by the rubric from SonarEngineBase cache (falling back to a
+     *  batched RunView only for any IDs absent from the cache). */
     private async loadFactors(
         modelFactors: mjBizAppsSonarModelFactorEntity[],
         contextUser: UserInfo,
     ): Promise<Map<string, mjBizAppsSonarFactorEntity>> {
-        const idList = modelFactors.map((mf) => `'${mf.FactorID}'`).join(",");
-        const rv = new RunView();
-        const result = await rv.RunView<mjBizAppsSonarFactorEntity>(
-            {
-                EntityName: "MJ_BizApps_Sonar: Factors",
-                ExtraFilter: `ID IN (${idList})`,
-                ResultType: "entity_object",
-            },
-            contextUser,
-        );
+        await SonarEngineBase.Instance.Config(false, contextUser);
         const byId = new Map<string, mjBizAppsSonarFactorEntity>();
-        for (const factor of result.Success ? (result.Results ?? []) : []) {
-            byId.set(factor.ID, factor);
+        const missingIds: string[] = [];
+        for (const mf of modelFactors) {
+            const cached = SonarEngineBase.Instance.GetFactorById(mf.FactorID);
+            if (cached) {
+                byId.set(cached.ID, cached);
+            } else {
+                missingIds.push(mf.FactorID);
+            }
+        }
+        if (missingIds.length > 0) {
+            const idList = [...new Set(missingIds)].map((id) => `'${id.replace(/'/g, "''")}'`).join(",");
+            const result = await new RunView().RunView<mjBizAppsSonarFactorEntity>(
+                {
+                    EntityName: "MJ_BizApps_Sonar: Factors",
+                    ExtraFilter: `ID IN (${idList})`,
+                    ResultType: "entity_object",
+                },
+                contextUser,
+            );
+            for (const factor of result.Success ? (result.Results ?? []) : []) {
+                byId.set(factor.ID, factor);
+            }
         }
         return byId;
     }
@@ -593,7 +659,7 @@ export class RecomputeOrchestrator {
         };
     }
 
-    /** Load the model's bands (empty when it has no band set). */
+    /** Load the model's bands from SonarEngineBase cache (empty when it has no band set). */
     private async loadBands(
         model: mjBizAppsSonarScoreModelEntity,
         contextUser: UserInfo,
@@ -601,17 +667,8 @@ export class RecomputeOrchestrator {
         if (!model.BandSetID) {
             return [];
         }
-        const rv = new RunView();
-        const result = await rv.RunView<mjBizAppsSonarScoreBandEntity>(
-            {
-                EntityName: "MJ_BizApps_Sonar: Score Bands",
-                ExtraFilter: `BandSetID='${model.BandSetID}'`,
-                OrderBy: "MinScore ASC",
-                ResultType: "entity_object",
-            },
-            contextUser,
-        );
-        return (result.Success ? (result.Results ?? []) : []).map((b) => ({
+        await SonarEngineBase.Instance.Config(false, contextUser);
+        return SonarEngineBase.Instance.GetBandsForBandSet(model.BandSetID).map((b) => ({
             bandId: b.ID,
             label: b.Label,
             minScore: b.MinScore,

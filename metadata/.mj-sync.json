@@ -14,12 +14,18 @@
     "score-band-sets",
     "score-bands",
     "actions",
-    "remote-operations"
+    "remote-operations",
+    "chief-of-staff-skills",
+    "entity-access-policies",
+    "row-level-security-filters"
   ],
   "sqlLogging": {
     "enabled": true,
     "outputDirectory": "./sql_logging",
-    "filterPatterns": ["*spCreateAIPromptRun*", "*spUpdateAIPromptRun*"],
+    "filterPatterns": [
+      "*spCreateAIPromptRun*",
+      "*spUpdateAIPromptRun*"
+    ],
     "filterType": "exclude",
     "formatAsMigration": true
   },

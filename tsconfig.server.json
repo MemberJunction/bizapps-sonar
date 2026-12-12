@@ -14,6 +14,19 @@
     "emitDecoratorMetadata": true,
     "skipLibCheck": true,
     "types": [],
-    "useDefineForClassFields": false
+    "useDefineForClassFields": false,
+    "paths": {
+      "@mj-biz-apps/sonar-entities": ["./packages/Entities/dist/index.d.ts"],
+      "@mj-biz-apps/sonar-engine": ["./packages/Engine/dist/index.d.ts"],
+      "@mj-biz-apps/sonar-actions": ["./packages/Actions/dist/index.d.ts"],
+      "@mj-biz-apps/sonar-core-entities-server": ["./packages/CoreEntitiesServer/dist/index.d.ts"]
+    }
+  },
+  "tsc-alias": {
+    "replacers": {
+      "default": {
+        "enabled": false
+      }
+    }
   }
 }

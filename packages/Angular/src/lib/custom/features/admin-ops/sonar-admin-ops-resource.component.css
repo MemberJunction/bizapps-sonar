@@ -23,10 +23,11 @@
     letter-spacing: 0.05em;
     color: var(--sonar-faint);
     font-weight: 600;
-    padding: 0.4rem 0.75rem;
+    padding: 0.4rem 0.35rem;
     border-bottom: 1px solid var(--sonar-border-strong);
+    white-space: nowrap;
 }
-.sonar-table td { padding: 0.35rem 0.75rem; border-bottom: 1px solid var(--sonar-border); }
+.sonar-table td { padding: 0.35rem 0.35rem; border-bottom: 1px solid var(--sonar-border); font-size: 0.76rem; }
 
 /* Row hover: faint accent wash + a hairline accent top/bottom to lift the active row.
    Overrides zebra so the hovered row reads as one band regardless of its stripe. */
@@ -40,7 +41,7 @@
 /* Numeric columns: right-aligned. Pair with .sonar-mono on cells for tabular figures
    (the shell gives .sonar-mono font-variant-numeric: tabular-nums). */
 .sonar-table th.sonar-num,
-.sonar-table td.sonar-num { text-align: right; }
+.sonar-table td.sonar-num { text-align: right; white-space: nowrap; }
 
 /* A zero count must read as neutral, never a status color — so a 0 in Band moves is
    muted ink while only a non-zero count carries the at-risk emphasis. */
@@ -107,6 +108,7 @@
     font-size: var(--sonar-font-xs);
     font-weight: 600;
     text-transform: capitalize;
+    white-space: nowrap;
     border: 1px solid var(--sonar-border);
 }
 .sonar-status-badge__dot {

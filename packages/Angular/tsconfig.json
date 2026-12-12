@@ -5,7 +5,12 @@
     "rootDir": "src",
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true
+    "sourceMap": true,
+    "paths": {
+      "@mj-biz-apps/sonar-entities": [
+        "../Entities/dist/index.d.ts"
+      ]
+    }
   },
   "angularCompilerOptions": {
     "skipTemplateCodegen": true,
@@ -13,5 +18,12 @@
     "strictTemplates": true
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/__tests__/**",
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "vitest.config.ts"
+  ]
 }
