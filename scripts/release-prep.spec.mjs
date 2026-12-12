@@ -211,8 +211,9 @@ test('a prerelease version throws on minor or patch rather than being guessed at
     assert.throws(() => incrementVersion('6.3.0-edge.1', 'patch'), /MAJOR\.MINOR\.PATCH/);
 });
 
-test('a major bump from a prerelease baseline advances to the next major', () => {
+test('a major bump from a prerelease baseline matches semver.inc', () => {
     assert.equal(incrementVersion('6.3.0-edge.1', 'major'), '7.0.0');
+    assert.equal(incrementVersion('7.0.0-edge.1', 'major'), '7.0.0');
 });
 
 test('a non-version string throws', () => {

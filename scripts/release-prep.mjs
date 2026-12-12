@@ -128,10 +128,10 @@ export function incrementVersion(currentVersion, level) {
     const raw = String(currentVersion ?? '');
     const parts = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/.exec(raw);
     const hasPrerelease = parts !== null && raw.includes('-');
-    // Prerelease baselines (e.g. `6.3.0-edge.1` when transitioning to a new release-line major)
-    // unambiguously advance to `<major+1>.0.0` on a `major` bump under `semver.inc` / changesets,
-    // whereas `minor` and `patch` on a prerelease strip or shift the prerelease tag in ways that
-    // depend on pre-mode and must still stop for a human.
+    // Prerelease baselines on a `major` bump match `semver.inc` / changesets: `X.0.0-pre`
+    // graduates to `X.0.0`, while `X.Y.Z-pre` with `Y > 0 || Z > 0` (e.g. `6.3.0-edge.1`)
+    // advances to `<major+1>.0.0`. `minor` and `patch` on a prerelease strip or shift the
+    // prerelease tag in ways that depend on pre-mode and must still stop for a human.
     if (!parts || (hasPrerelease && level !== 'major')) {
         throw new Error(
             `release-prep cannot increment ${JSON.stringify(currentVersion)}: it is not a plain ` +
@@ -140,7 +140,9 @@ export function incrementVersion(currentVersion, level) {
         );
     }
     const [major, minor, patch] = parts.slice(1).map(Number);
-    if (level === 'major') return `${major + 1}.0.0`;
+    if (level === 'major') {
+        return hasPrerelease && minor === 0 && patch === 0 ? `${major}.0.0` : `${major + 1}.0.0`;
+    }
     if (level === 'minor') return `${major}.${minor + 1}.0`;
     return `${major}.${minor}.${patch + 1}`;
 }

@@ -1,4 +1,4 @@
--- @mj-pg-provenance: split-bake v1 source=V202612170100__v7.0.x__Metadata_Sync.sql source-sha256=b6645e77742d14f71bc3088a8e48f69640cbaf7e23e5c7c8bcdc2dfee7124277 mode=baked
+-- @mj-pg-provenance: split-bake v1 source=V202612170100__v7.0.x__Metadata_Sync.sql source-sha256=8b72aa83f3ad2e8c780b7fa9fdd4bf4c6f55b2d7ec140d0d76ba3740b3e01abd mode=baked
 -- =============================================================================================
 -- BizApps Sonar v7.0.x -- Metadata_Sync (MJ 6.3 / v7.0.0 release, PostgreSQL)
 -- =============================================================================================
@@ -87,7 +87,10 @@ WHERE lower("Name") = '__mj_bizappssonar';
 -- 3. Configure SaveReturnMode = 'datestamps_only' & TrackRecordChanges = FALSE on append-only entities
 UPDATE "${mjSchema}"."Entity"
 SET "TrackRecordChanges" = FALSE,
-    "Configuration" = '{"SaveReturnMode":"datestamps_only"}'
+    "Configuration" = CASE
+        WHEN NULLIF(btrim("Configuration"), '') IS NULL THEN '{"SaveReturnMode":"datestamps_only"}'
+        ELSE ("Configuration"::jsonb || '{"SaveReturnMode":"datestamps_only"}'::jsonb)::text
+    END
 WHERE "Name" IN (
     'MJ_BizApps_Sonar: Score Histories',
     'MJ_BizApps_Sonar: Score Factor Contributions',

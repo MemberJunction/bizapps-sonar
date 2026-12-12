@@ -106,7 +106,7 @@ GO
 -- 3. Configure SaveReturnMode = 'datestamps_only' & TrackRecordChanges = 0 on append-only entities
 UPDATE [${mjSchema}].[Entity]
 SET [TrackRecordChanges] = 0,
-    [Configuration] = N'{"SaveReturnMode":"datestamps_only"}'
+    [Configuration] = JSON_MODIFY(COALESCE(NULLIF(LTRIM(RTRIM([Configuration])), N''), N'{}'), '$.SaveReturnMode', N'datestamps_only')
 WHERE [Name] IN (
     N'MJ_BizApps_Sonar: Score Histories',
     N'MJ_BizApps_Sonar: Score Factor Contributions',
