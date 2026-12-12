@@ -255,7 +255,7 @@ export abstract class BaseSonarWidgetComponent
         undefined;
 
     @Input() public UserStateScope: string | null = null;
-    @Output() public UserSettingsChanged = new EventEmitter<SonarWidgetJsonObject>();
+    @Output() public UserSettingsChanged: EventEmitter<SonarWidgetJsonObject> = new EventEmitter<SonarWidgetJsonObject>();
 
     /**
      * Unified P13 host contract bound by `ComponentPartComponent`. Syncs `surface`, `placementId`,
