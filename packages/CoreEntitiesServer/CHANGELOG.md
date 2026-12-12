@@ -1,5 +1,37 @@
 # @mj-biz-apps/sonar-core-entities-server
 
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+
+### Patch Changes
+
+- 332ec09: Close three permission/validation/injection gaps:
+
+  - The Factor promotion gate now GUID-gates and escapes the client-supplied `ActionID` before interpolating it into the `MJ: Actions` lookup's `ExtraFilter` — the gate runs in `Save()`/`ValidateAsync` before field-type validation, so a crafted non-GUID value could previously reach the filter text verbatim; a non-GUID ActionID is now a confirmed `blocked` without any query (same posture as publishLock).
+  - A population filter's related-exists leaf now passes the same security gate the factor compiler applies to every table its SQL can touch: the related entity must be a business entity (never `__mj`/Sonar-internal) and the calling user must hold Read permission on it, because the subquery reads the related BASE TABLE inside a RunView `ExtraFilter`, where RunView enforces permissions only on the anchor entity.
+  - `Sonar: Test Signal` now validates `TargetActionID` with `isGuid()` up front before loading the target `MJ: Actions` record, matching sibling Sonar actions.
+
+- 8a36e05: Permission-gate the factor compilation and action execution paths. The compiled (raw-SQL) factor read path now verifies, before any SQL is built, that the anchor entity, every join-hop entity, and the leaf entity are business entities (the same `isBusinessEntity` scope the pickers use) AND that the calling user holds Read permission on each — the compiled path applies neither entity permissions nor RLS at query time, so the compiler is where the check must live. The engine's action runner refuses to execute a Runtime action that is not Active with Approved code, failing the factor's run loudly. `Sonar: Test Signal` now requires Update rights on `MJ: Actions`, only accepts Runtime signals, and refuses Rejected code. `Sonar: Update Prompt` verifies the target template content actually belongs to an AI prompt's template before writing. `Sonar: Cancel Factor Job` only lets the user who started a run cancel it. Interpolated-ID `ExtraFilter`s in the publish-lock helpers, `ScoreModelEntityServer`, and `ScorePersister` are now escaped, and the dev/test scripts read database credentials from `DB_*` environment variables instead of committed literals.
+- 548fdf8: Add shared `SonarEngineBase` (`BaseEngine` + `BaseSingleton` + `@RegisterForStartup`) for bounded Sonar configuration/taxonomy caching with active `ProviderToUse`, RLS-aware `CacheLocal`, `CanRead` gating, `ObserveProperty` streams, and O(1) lookup helpers; collapse unbatched `RunView` waterfalls and N+1 loops into `RunViews` batches with `ResultType: 'simple'` + `Fields`; replace raw SQL subquery in `ScorePersister` with RLS-safe two-step chunked reads; and document the 5-Rule BizApps Performance & Caching Standard in `CLAUDE.md` and `AGENTS.md`.
+- Updated dependencies [da887f9]
+- Updated dependencies [465426b]
+- Updated dependencies [ca6b819]
+- Updated dependencies [dc8d240]
+- Updated dependencies [03cb5ef]
+- Updated dependencies [7ec598b]
+- Updated dependencies [31a7cdc]
+- Updated dependencies [e9cacf6]
+- Updated dependencies [548fdf8]
+  - @mj-biz-apps/sonar-entities@7.0.0
+
 ## 0.7.0
 
 ### Minor Changes
