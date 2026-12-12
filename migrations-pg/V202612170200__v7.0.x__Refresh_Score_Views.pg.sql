@@ -14,13 +14,80 @@
 -- functions (e.g. spCreateScore / spUpdateScore returning SETOF vwScores) or
 -- existing grants.
 --
--- This migration also registers the read-only EntityField metadata rows for
--- AnchorRecordUUID on 'MJ_BizApps_Sonar: Scores' and 'MJ_BizApps_Sonar: Score Histories'
--- so GenericDatabaseProvider.Load (`SELECT *` -> `SetMany(data, false)`) recognizes
--- the column returned by vwScores and vwScoreHistories.
+-- This migration also moves the AnchorRecordUUID generation expression into an
+-- IMMUTABLE helper function so pg_attrdef stays well under 255 characters
+-- (MJ's PG vwSQLColumnsAndEntityFields reports generation expressions as
+-- DefaultValue, and EntityField.DefaultValue is varchar(255)), and registers
+-- the read-only EntityField metadata rows for AnchorRecordUUID on
+-- 'MJ_BizApps_Sonar: Scores' and 'MJ_BizApps_Sonar: Score Histories' so
+-- GenericDatabaseProvider.Load (`SELECT *` -> `SetMany(data, false)`)
+-- recognizes the column returned by vwScores and vwScoreHistories.
 --
 -- Idempotent and safe to run on fresh installs and all upgrade paths.
 -- =============================================================================
+
+CREATE OR REPLACE FUNCTION "${flyway:defaultSchema}"."fnExtractRecordUUID"(p_record_id text)
+RETURNS uuid
+LANGUAGE sql
+IMMUTABLE
+STRICT
+PARALLEL SAFE
+AS $$
+    SELECT CASE
+        WHEN btrim(p_record_id) ~* '^id\|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            THEN substring(btrim(p_record_id) FROM 4 FOR 36)::uuid
+        WHEN btrim(p_record_id) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+            THEN btrim(p_record_id)::uuid
+        ELSE NULL
+    END;
+$$;
+
+-- Shorten AnchorRecordUUID generated-column expression on Score and ScoreHistory
+-- so pg_attrdef fits in EntityField.DefaultValue (varchar(255)) during MJ's
+-- post-migration metadata refresh (spUpdateExistingEntityFieldsFromSchema).
+DO $mj_gen$
+DECLARE
+    v_table text;
+    v_index text;
+    v_expr  text;
+BEGIN
+    FOR v_table, v_index IN
+        VALUES
+            ('Score',        'IDX_Score_AnchorEntityID_AnchorRecordUUID'),
+            ('ScoreHistory', 'IDX_ScoreHistory_AnchorEntityID_AnchorRecordUUID')
+    LOOP
+        SELECT pg_get_expr(d.adbin, d.adrelid)
+          INTO v_expr
+          FROM pg_attribute a
+          JOIN pg_class c ON c.oid = a.attrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+         WHERE n.nspname = '${flyway:defaultSchema}'
+           AND c.relname = v_table
+           AND a.attname = 'AnchorRecordUUID'
+           AND NOT a.attisdropped;
+
+        IF v_expr IS NOT NULL AND (length(v_expr) > 255 OR v_expr NOT LIKE '%fnExtractRecordUUID%') THEN
+            IF current_setting('server_version_num')::int >= 170000 THEN
+                EXECUTE format(
+                    'ALTER TABLE %I.%I ALTER COLUMN "AnchorRecordUUID" SET EXPRESSION AS (%I."fnExtractRecordUUID"("AnchorRecordID"))',
+                    '${flyway:defaultSchema}', v_table, '${flyway:defaultSchema}'
+                );
+            ELSE
+                EXECUTE format('DROP INDEX IF EXISTS %I.%I', '${flyway:defaultSchema}', v_index);
+                EXECUTE format('ALTER TABLE %I.%I DROP COLUMN "AnchorRecordUUID"', '${flyway:defaultSchema}', v_table);
+                EXECUTE format(
+                    'ALTER TABLE %I.%I ADD COLUMN "AnchorRecordUUID" uuid GENERATED ALWAYS AS (%I."fnExtractRecordUUID"("AnchorRecordID")) STORED',
+                    '${flyway:defaultSchema}', v_table, '${flyway:defaultSchema}'
+                );
+                EXECUTE format(
+                    'CREATE INDEX IF NOT EXISTS %I ON %I.%I ("AnchorEntityID", "AnchorRecordUUID") WHERE "AnchorEntityID" IS NOT NULL',
+                    v_index, '${flyway:defaultSchema}', v_table
+                );
+            END IF;
+        END IF;
+    END LOOP;
+END $mj_gen$;
 
 CREATE OR REPLACE VIEW "${flyway:defaultSchema}"."vwScores" AS
 SELECT
