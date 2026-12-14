@@ -112,6 +112,7 @@ export const SONAR_WIDGET_SHARED_STYLES = `
 
     .sonar-widget-title-group {
         display: flex;
+        flex: 1;
         flex-direction: column;
         gap: var(--mj-space-0-5, 0.125rem);
         min-width: 0;
@@ -216,6 +217,12 @@ export const SONAR_WIDGET_SHARED_STYLES = `
 
     .sonar-widget-compact .sonar-widget-skeleton-row {
         height: 1.75rem;
+    }
+
+    @media (max-width: 640px) {
+        .sonar-widget-subtitle {
+            white-space: normal;
+        }
     }
 `;
 

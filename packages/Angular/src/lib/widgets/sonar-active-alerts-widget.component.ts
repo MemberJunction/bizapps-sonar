@@ -794,6 +794,32 @@ export function ComputeActiveAlertsSummary(input: ActiveAlertsComputationInput):
                 display: flex;
                 justify-content: flex-end;
             }
+
+            @media (max-width: 640px) {
+                .sonar-aw-kpi-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+
+                .sonar-aw-kpi-grid > :last-child:nth-child(odd) {
+                    grid-column: 1 / -1;
+                }
+
+                .sonar-aw-card-header {
+                    flex-wrap: wrap;
+                }
+
+                .sonar-aw-row-trailing {
+                    flex-wrap: wrap;
+                    justify-content: flex-end;
+                }
+            }
+
+            @media (max-width: 340px) {
+                .sonar-aw-kpi-grid,
+                .sonar-aw-kpi-grid-compact {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
         `,
     ],
 })

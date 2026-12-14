@@ -452,3 +452,25 @@
     .sonar-fb__steplist { flex-direction: row; flex-wrap: wrap; }
     .sonar-step { flex: 0 0 auto; }
 }
+
+@media (max-width: 640px) {
+    .sonar-norm-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sonar-fb__name {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .sonar-presets-card {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+    }
+
+    .sonar-fb__contract-row {
+        grid-template-columns: 1fr;
+        gap: 0.2rem;
+    }
+}

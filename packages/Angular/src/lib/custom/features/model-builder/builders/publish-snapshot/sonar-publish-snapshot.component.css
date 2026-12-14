@@ -89,3 +89,34 @@
 .sonar-ps__version-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .sonar-ps__version-name { font-size: 0.88rem; font-weight: 600; }
 .sonar-ps__version-summary { font-size: 0.78rem; margin-top: 0.3rem; }
+
+@media (max-width: 768px) {
+    .sonar-ps {
+        gap: 1rem;
+    }
+
+    .sonar-ps__summary .sonar-field {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .sonar-ps__check > div {
+        min-width: 0;
+    }
+
+    .sonar-ps__verdict,
+    .sonar-ps__version-head,
+    .sonar-impact__row {
+        flex-wrap: wrap;
+    }
+
+    .sonar-impact__label {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-ps__parts {
+        grid-template-columns: 1fr;
+    }
+}

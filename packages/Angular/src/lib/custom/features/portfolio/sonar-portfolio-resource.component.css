@@ -57,9 +57,13 @@
     align-items: start;
 }
 
+.sonar-pf-dash > * {
+    min-width: 0;
+}
+
 @media (max-width: 1100px) {
     .sonar-pf-dash {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -702,4 +706,66 @@
 @keyframes sonar-pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.45; }
+}
+
+/* ── Responsive mobile layout ───────────────────────────────────────────────*/
+
+@media (max-width: 768px) {
+    .sonar-pf-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .sonar-pf-dash {
+        gap: 1rem;
+    }
+
+    .sonar-pf-table-wrap {
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sonar-pf-view-toggle {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .sonar-pf-detail-movement {
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-pf-kpi-strip .sonar-stat {
+        padding: 0.75rem 0.85rem;
+    }
+
+    .sonar-pf-kpi-strip .sonar-stat__value {
+        font-size: 1.5rem;
+    }
+
+    .sonar-pf-kpi-strip .sonar-stat--primary .sonar-stat__value {
+        font-size: 1.75rem;
+    }
+
+    .sonar-pf-insight__row {
+        gap: 0.5rem;
+    }
+
+    .sonar-pf-insight__band {
+        min-width: 0;
+    }
+
+    .sonar-pf-insight__count {
+        min-width: 2.25rem;
+    }
+
+    .sonar-pf-insight__pct {
+        min-width: 2rem;
+    }
+
+    .sonar-pf-insight__delta {
+        min-width: 2.25rem;
+    }
 }

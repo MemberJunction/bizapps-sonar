@@ -561,3 +561,28 @@ details[open] .sonar-studio__code-caret { transform: rotate(90deg); }
     .sonar-studio__wb { overflow: visible; }
     .sonar-studio__wb-body { overflow: visible; }
 }
+
+@media (max-width: 640px) {
+    .sonar-studio__commission {
+        padding: 1.25rem 1rem;
+    }
+
+    .sonar-studio__wb-hd {
+        padding: 0.65rem 1rem;
+    }
+
+    .sonar-studio__wb-body {
+        padding: 1rem;
+    }
+
+    .sonar-studio__results {
+        display: block;
+        overflow-x: auto;
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sonar-studio__empty-state {
+        padding: 1.5rem 1rem;
+    }
+}
