@@ -82,7 +82,7 @@ export class ScorePersister {
     public static readonly DefaultConcurrency = 10;
 
     /** Records per batch. RSP checkpoints between batches, so this is also the resume granularity. */
-    private static readonly BatchSize = 200;
+    private static readonly batchSize = 200;
 
     /**
      * Compute → persist. Signature-compatible with the retired `ScoreWriter.write` so callers
@@ -120,7 +120,7 @@ export class ScorePersister {
             Tracker: new GenericProcessRunTracker(),
             ContextUser: contextUser,
             EntityID: model.AnchorEntityID,
-            BatchSize: ScorePersister.BatchSize,
+            BatchSize: ScorePersister.batchSize,
             MaxConcurrency: ScorePersister.DefaultConcurrency,
             Resume: false,
             OnAfterBatch: async (_batch, processed) => {
@@ -154,7 +154,7 @@ export class ScorePersister {
     }
 
     /** Chunk size for RLS-safe two-step `ScoreID IN (...)` contribution loads. */
-    private static readonly ContributionChunkSize = 200;
+    private static readonly contributionChunkSize = 200;
 
     /** Everything the per-record work needs, loaded once up front via batched `RunViews` + RLS-safe
      *  two-step contribution reads (zero raw SQL subqueries, zero per-record N+1 reads). */
@@ -475,9 +475,9 @@ export class ScorePersister {
         if (scoreIds.length === 0) return byScore;
 
         const queries: RunViewParams[] = [];
-        for (let i = 0; i < scoreIds.length; i += ScorePersister.ContributionChunkSize) {
+        for (let i = 0; i < scoreIds.length; i += ScorePersister.contributionChunkSize) {
             const chunk = scoreIds
-                .slice(i, i + ScorePersister.ContributionChunkSize)
+                .slice(i, i + ScorePersister.contributionChunkSize)
                 .map((id) => `'${escapeSqlString(id)}'`)
                 .join(",");
             queries.push({

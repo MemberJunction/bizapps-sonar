@@ -38,50 +38,50 @@ export const SONAR_CACHED_ENTITY_NAMES = {
 
 interface CachedEntityDefinition {
     readonly propertyName:
-        | '_ScoreModels'
-        | '_ScoreBandSets'
-        | '_ScoreBands'
-        | '_TimeWindows'
-        | '_ModelRelatedEntities'
-        | '_Factors'
-        | '_ModelFactors';
+        | '_scoreModels'
+        | '_scoreBandSets'
+        | '_scoreBands'
+        | '_timeWindows'
+        | '_modelRelatedEntities'
+        | '_factors'
+        | '_modelFactors';
     readonly entityName: (typeof SONAR_CACHED_ENTITY_NAMES)[keyof typeof SONAR_CACHED_ENTITY_NAMES];
     readonly defaultCacheLocal: boolean;
 }
 
 const CACHED_ENTITY_DEFINITIONS: readonly CachedEntityDefinition[] = [
     {
-        propertyName: '_ScoreModels',
+        propertyName: '_scoreModels',
         entityName: SONAR_CACHED_ENTITY_NAMES.ScoreModels,
         defaultCacheLocal: true,
     },
     {
-        propertyName: '_ScoreBandSets',
+        propertyName: '_scoreBandSets',
         entityName: SONAR_CACHED_ENTITY_NAMES.ScoreBandSets,
         defaultCacheLocal: true,
     },
     {
-        propertyName: '_ScoreBands',
+        propertyName: '_scoreBands',
         entityName: SONAR_CACHED_ENTITY_NAMES.ScoreBands,
         defaultCacheLocal: true,
     },
     {
-        propertyName: '_TimeWindows',
+        propertyName: '_timeWindows',
         entityName: SONAR_CACHED_ENTITY_NAMES.TimeWindows,
         defaultCacheLocal: true,
     },
     {
-        propertyName: '_ModelRelatedEntities',
+        propertyName: '_modelRelatedEntities',
         entityName: SONAR_CACHED_ENTITY_NAMES.ModelRelatedEntities,
         defaultCacheLocal: true,
     },
     {
-        propertyName: '_Factors',
+        propertyName: '_factors',
         entityName: SONAR_CACHED_ENTITY_NAMES.Factors,
         defaultCacheLocal: true,
     },
     {
-        propertyName: '_ModelFactors',
+        propertyName: '_modelFactors',
         entityName: SONAR_CACHED_ENTITY_NAMES.ModelFactors,
         defaultCacheLocal: true,
     },
@@ -114,13 +114,13 @@ function normalizeKey(value: string | null | undefined): string {
  */
 @RegisterForStartup({ deferred: true })
 export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
-    private _ScoreModels: mjBizAppsSonarScoreModelEntity[] = [];
-    private _ScoreBandSets: mjBizAppsSonarScoreBandSetEntity[] = [];
-    private _ScoreBands: mjBizAppsSonarScoreBandEntity[] = [];
-    private _TimeWindows: mjBizAppsSonarTimeWindowEntity[] = [];
-    private _ModelRelatedEntities: mjBizAppsSonarModelRelatedEntityEntity[] = [];
-    private _Factors: mjBizAppsSonarFactorEntity[] = [];
-    private _ModelFactors: mjBizAppsSonarModelFactorEntity[] = [];
+    private _scoreModels: mjBizAppsSonarScoreModelEntity[] = [];
+    private _scoreBandSets: mjBizAppsSonarScoreBandSetEntity[] = [];
+    private _scoreBands: mjBizAppsSonarScoreBandEntity[] = [];
+    private _timeWindows: mjBizAppsSonarTimeWindowEntity[] = [];
+    private _modelRelatedEntities: mjBizAppsSonarModelRelatedEntityEntity[] = [];
+    private _factors: mjBizAppsSonarFactorEntity[] = [];
+    private _modelFactors: mjBizAppsSonarModelFactorEntity[] = [];
 
     private _activeProvider: IMetadataProvider | null = null;
     private _lastClientUserId: string | null = null;
@@ -231,31 +231,31 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     // =========================================================================
 
     public get ScoreModels(): mjBizAppsSonarScoreModelEntity[] {
-        return this._ScoreModels;
+        return this._scoreModels;
     }
 
     public get ScoreBandSets(): mjBizAppsSonarScoreBandSetEntity[] {
-        return this._ScoreBandSets;
+        return this._scoreBandSets;
     }
 
     public get ScoreBands(): mjBizAppsSonarScoreBandEntity[] {
-        return this._ScoreBands;
+        return this._scoreBands;
     }
 
     public get TimeWindows(): mjBizAppsSonarTimeWindowEntity[] {
-        return this._TimeWindows;
+        return this._timeWindows;
     }
 
     public get ModelRelatedEntities(): mjBizAppsSonarModelRelatedEntityEntity[] {
-        return this._ModelRelatedEntities;
+        return this._modelRelatedEntities;
     }
 
     public get Factors(): mjBizAppsSonarFactorEntity[] {
-        return this._Factors;
+        return this._factors;
     }
 
     public get ModelFactors(): mjBizAppsSonarModelFactorEntity[] {
-        return this._ModelFactors;
+        return this._modelFactors;
     }
 
     // =========================================================================
@@ -263,31 +263,31 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     // =========================================================================
 
     public get ScoreModels$(): Observable<mjBizAppsSonarScoreModelEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarScoreModelEntity>('_ScoreModels');
+        return this.ObserveProperty<mjBizAppsSonarScoreModelEntity>('_scoreModels');
     }
 
     public get ScoreBandSets$(): Observable<mjBizAppsSonarScoreBandSetEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarScoreBandSetEntity>('_ScoreBandSets');
+        return this.ObserveProperty<mjBizAppsSonarScoreBandSetEntity>('_scoreBandSets');
     }
 
     public get ScoreBands$(): Observable<mjBizAppsSonarScoreBandEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarScoreBandEntity>('_ScoreBands');
+        return this.ObserveProperty<mjBizAppsSonarScoreBandEntity>('_scoreBands');
     }
 
     public get TimeWindows$(): Observable<mjBizAppsSonarTimeWindowEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarTimeWindowEntity>('_TimeWindows');
+        return this.ObserveProperty<mjBizAppsSonarTimeWindowEntity>('_timeWindows');
     }
 
     public get ModelRelatedEntities$(): Observable<mjBizAppsSonarModelRelatedEntityEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarModelRelatedEntityEntity>('_ModelRelatedEntities');
+        return this.ObserveProperty<mjBizAppsSonarModelRelatedEntityEntity>('_modelRelatedEntities');
     }
 
     public get Factors$(): Observable<mjBizAppsSonarFactorEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarFactorEntity>('_Factors');
+        return this.ObserveProperty<mjBizAppsSonarFactorEntity>('_factors');
     }
 
     public get ModelFactors$(): Observable<mjBizAppsSonarModelFactorEntity[]> {
-        return this.ObserveProperty<mjBizAppsSonarModelFactorEntity>('_ModelFactors');
+        return this.ObserveProperty<mjBizAppsSonarModelFactorEntity>('_modelFactors');
     }
 
     // =========================================================================
@@ -305,7 +305,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     }
 
     public GetActiveModels(): mjBizAppsSonarScoreModelEntity[] {
-        return this._ScoreModels.filter((m) => m.Status === 'Active');
+        return this._scoreModels.filter((m) => m.Status === 'Active');
     }
 
     public GetBandSetById(id: string | null | undefined): mjBizAppsSonarScoreBandSetEntity | undefined {
@@ -362,7 +362,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
 
     /** All cached time windows sorted alphabetically by `Name`. */
     public GetTimeWindowsSorted(): mjBizAppsSonarTimeWindowEntity[] {
-        return [...this._TimeWindows].sort((a, b) => (a.Name ?? '').localeCompare(b.Name ?? ''));
+        return [...this._timeWindows].sort((a, b) => (a.Name ?? '').localeCompare(b.Name ?? ''));
     }
 
     public GetModelRelatedEntityById(
@@ -409,7 +409,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     /** Signal counts keyed by `ScoreModelID` (for model navigation sidebars). */
     public GetSignalCountsByModel(): Map<string, number> {
         const counts = new Map<string, number>();
-        for (const mf of this._ModelFactors) {
+        for (const mf of this._modelFactors) {
             counts.set(mf.ScoreModelID, (counts.get(mf.ScoreModelID) ?? 0) + 1);
         }
         return counts;
@@ -485,26 +485,26 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
 
     private clearPropertyArray(propertyName: CachedEntityDefinition['propertyName']): void {
         switch (propertyName) {
-            case '_ScoreModels':
-                this._ScoreModels = [];
+            case '_scoreModels':
+                this._scoreModels = [];
                 break;
-            case '_ScoreBandSets':
-                this._ScoreBandSets = [];
+            case '_scoreBandSets':
+                this._scoreBandSets = [];
                 break;
-            case '_ScoreBands':
-                this._ScoreBands = [];
+            case '_scoreBands':
+                this._scoreBands = [];
                 break;
-            case '_TimeWindows':
-                this._TimeWindows = [];
+            case '_timeWindows':
+                this._timeWindows = [];
                 break;
-            case '_ModelRelatedEntities':
-                this._ModelRelatedEntities = [];
+            case '_modelRelatedEntities':
+                this._modelRelatedEntities = [];
                 break;
-            case '_Factors':
-                this._Factors = [];
+            case '_factors':
+                this._factors = [];
                 break;
-            case '_ModelFactors':
-                this._ModelFactors = [];
+            case '_modelFactors':
+                this._modelFactors = [];
                 break;
         }
     }
@@ -521,7 +521,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     private indexModels(): void {
         this._modelsById = new Map();
         this._modelsByName = new Map();
-        for (const m of this._ScoreModels) {
+        for (const m of this._scoreModels) {
             this._modelsById.set(normalizeKey(m.ID), m);
             if (m.Name) {
                 this._modelsByName.set(normalizeKey(m.Name), m);
@@ -531,13 +531,13 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
 
     private indexBandSetsAndBands(): void {
         this._bandSetsById = new Map();
-        for (const bs of this._ScoreBandSets) {
+        for (const bs of this._scoreBandSets) {
             this._bandSetsById.set(normalizeKey(bs.ID), bs);
         }
 
         this._bandsById = new Map();
         this._bandsBySetId = new Map();
-        for (const b of this._ScoreBands) {
+        for (const b of this._scoreBands) {
             this._bandsById.set(normalizeKey(b.ID), b);
             const setKey = normalizeKey(b.BandSetID);
             if (setKey) {
@@ -553,7 +553,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
 
     private indexTimeWindows(): void {
         this._timeWindowsById = new Map();
-        for (const tw of this._TimeWindows) {
+        for (const tw of this._timeWindows) {
             this._timeWindowsById.set(normalizeKey(tw.ID), tw);
         }
     }
@@ -561,7 +561,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     private indexRelatedEntities(): void {
         this._relatedEntitiesById = new Map();
         this._relatedEntitiesByModelId = new Map();
-        for (const mre of this._ModelRelatedEntities) {
+        for (const mre of this._modelRelatedEntities) {
             this._relatedEntitiesById.set(normalizeKey(mre.ID), mre);
             const modelKey = normalizeKey(mre.ScoreModelID);
             if (modelKey) {
@@ -578,7 +578,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     private indexFactors(): void {
         this._factorsById = new Map();
         this._factorsByModelId = new Map();
-        for (const f of this._Factors) {
+        for (const f of this._factors) {
             this._factorsById.set(normalizeKey(f.ID), f);
             const modelKey = normalizeKey(f.ScoreModelID);
             if (modelKey) {
@@ -592,7 +592,7 @@ export class SonarEngineBase extends BaseEngine<SonarEngineBase> {
     private indexModelFactors(): void {
         this._modelFactorsById = new Map();
         this._modelFactorsByModelId = new Map();
-        for (const mf of this._ModelFactors) {
+        for (const mf of this._modelFactors) {
             this._modelFactorsById.set(normalizeKey(mf.ID), mf);
             const modelKey = normalizeKey(mf.ScoreModelID);
             if (modelKey) {

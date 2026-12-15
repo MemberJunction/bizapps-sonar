@@ -75,7 +75,7 @@ export class RunViewFactorEvaluator implements IFactorEvaluator {
      * expression limits on a large population; the fetched rows are concatenated across chunks before
      * folding, so chunking is invisible to the result.
      */
-    private static readonly AnchorChunkSize = 500;
+    private static readonly anchorChunkSize = 500;
 
     constructor(private readonly spec: RunViewFactorSpec) {}
 
@@ -129,8 +129,8 @@ export class RunViewFactorEvaluator implements IFactorEvaluator {
         const rv = new RunView();
         const all: Record<string, unknown>[] = [];
 
-        for (let i = 0; i < anchors.length; i += RunViewFactorEvaluator.AnchorChunkSize) {
-            const chunk = anchors.slice(i, i + RunViewFactorEvaluator.AnchorChunkSize);
+        for (let i = 0; i < anchors.length; i += RunViewFactorEvaluator.anchorChunkSize) {
+            const chunk = anchors.slice(i, i + RunViewFactorEvaluator.anchorChunkSize);
             const result = await rv.RunView<Record<string, unknown>>(
                 {
                     EntityName: this.spec.sourceEntityName,
