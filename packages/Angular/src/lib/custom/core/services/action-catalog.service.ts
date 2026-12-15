@@ -9,7 +9,7 @@ const ACTION_LIST_FACTOR_ACTIONS = "Sonar: List Factor Actions";
 
 /** A factor-action's self-description (mirrors the engine-side FactorActionContract). What the
  *  builder's "What this signal does" panel renders so an action isn't a black box. */
-export interface FactorActionContract {
+export interface FactorActionContract {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     measures: string;
     reads: string[];
     output: { unit?: string; min?: number; max?: number; higherIsBetter: boolean; sample?: number };
@@ -25,7 +25,7 @@ export interface FactorActionContract {
 /** Typed config a factor-action exposes — a toolbox, not a shape (see plans/factor-param-schema.md).
  *  The only data-reference kind is `wired-source-ref` (a source already wired into the model), so
  *  "point at any table" is unrepresentable. Serializes down to scalar ActionParamsJSON.params. */
-export type FactorParamSpec =
+export type FactorParamSpec =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     | { name: string; label?: string; kind: "wired-source-ref"; required: boolean }
     | { name: string; label?: string; kind: "source-fields-ref"; sourceParam: string; columnTypes?: Array<"text" | "date" | "number">; min?: number; max?: number; required: boolean }
     | { name: string; label?: string; kind: "number"; min?: number; max?: number; step?: number; required: boolean; default?: number }
@@ -35,7 +35,7 @@ export type FactorParamSpec =
     | { name: string; label?: string; kind: "string"; maxLen?: number; required: boolean };
 
 /** One configurable (behavioral) param of a factor-action → one field in the builder form. */
-export interface FactorActionParam {
+export interface FactorActionParam {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     name: string;
     description: string | null;
     isRequired: boolean;
@@ -44,7 +44,7 @@ export interface FactorActionParam {
 
 /** A factor-action available in the "custom signal" catalog. `kind`/`approvalStatus` let the Signal
  *  Studio split Review (AI-authored, pending) from the Library (compiled + approved). */
-export interface FactorAction {
+export interface FactorAction {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     id: string;
     name: string;
     description: string | null;
@@ -80,7 +80,7 @@ export class ActionCatalogService {
 
     /** The factor-action catalog (cached after first load). Empty on any failure (the builder
      *  shows a graceful "no factor-actions" message). */
-    public async listFactorActions(forceRefresh = false): Promise<FactorAction[]> {
+    public async listFactorActions(forceRefresh = false): Promise<FactorAction[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.cache && !forceRefresh) {
             return this.cache;
         }

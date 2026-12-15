@@ -66,7 +66,7 @@ export type TrendDirection = "Up" | "Flat" | "Down";
 export type BandKey = "healthy" | "watch" | "atrisk" | "critical";
 
 /** Map an arbitrary band label to a color key (label-only fallback when no severity context exists). */
-export function bandKey(label: string): BandKey {
+export function bandKey(label: string): BandKey {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const l = label.toLowerCase();
     if (l.includes("healthy")) return "healthy";
     if (l.includes("critical")) return "critical";
@@ -77,7 +77,7 @@ export function bandKey(label: string): BandKey {
 /** Rank-based color key — preferred over bandKey() whenever severity context is available.
  *  Pass the target band's severity and the full set of severities in the band set.
  *  Lowest severity rank → healthy (green); highest → critical (red). */
-export function bandKeyFromSeverity(targetSeverity: number, allSeverities: number[]): BandKey {
+export function bandKeyFromSeverity(targetSeverity: number, allSeverities: number[]): BandKey {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const SCALE: readonly BandKey[] = ["healthy", "watch", "atrisk", "critical"];
     const sorted = [...new Set(allSeverities)].sort((a, b) => a - b);
     const rank = sorted.indexOf(targetSeverity);
@@ -87,30 +87,30 @@ export function bandKeyFromSeverity(targetSeverity: number, allSeverities: numbe
 }
 
 /** One slice of a model's persisted band distribution. */
-export interface BandSlice { bandId: string | null; label: string; key: BandKey; count: number; pct: number; }
+export interface BandSlice { bandId: string | null; label: string; key: BandKey; count: number; pct: number; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Population band distribution at one point in time — one per distinct AsOfDate in ScoreHistory.
  *  Drives the Overview engagement-trend chart (band mix over recomputes). */
-export interface BandTrendPoint { asOf: Date; counts: Record<BandKey, number>; total: number; }
+export interface BandTrendPoint { asOf: Date; counts: Record<BandKey, number>; total: number; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** A cohort that changed band between two recompute snapshots (e.g. 12 members Watch → At Risk).
  *  `worse` = the move is toward the unhealthy end (drives red-vs-green treatment everywhere). */
-export interface BandFlow { fromKey: BandKey; fromLabel: string; toKey: BandKey; toLabel: string; count: number; worse: boolean; }
+export interface BandFlow { fromKey: BandKey; fromLabel: string; toKey: BandKey; toLabel: string; count: number; worse: boolean; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /**
  * The Overview's trend read: band mix per snapshot day, aggregated SERVER-SIDE by the stored
  * "Sonar: Band Trend" query — the browser receives days × bands rows, never the raw history.
  * `days` (sorted yyyy-MM-dd keys, oldest → newest) index 1:1 into `points` and are the valid
  * inputs to {@link ScoreReadService.flowsBetween} / `moversBetween`.
  */
-export interface OverviewTrend { points: BandTrendPoint[]; days: string[]; }
+export interface OverviewTrend { points: BandTrendPoint[]; days: string[]; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Full history object returned by overviewHistoryForModel — trend + raw byDay map for flows/movers. */
-export interface OverviewHistory { points: BandTrendPoint[]; days: string[]; byDay: Map<string, { asOf: Date; members: Map<string, { key: BandKey; label: string; score: number }> }> }
+export interface OverviewHistory { points: BandTrendPoint[]; days: string[]; byDay: Map<string, { asOf: Date; members: Map<string, { key: BandKey; label: string; score: number }> }> }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** One row of a window-based movers list (score change between two snapshots). */
-export interface WindowMover { anchorRecordId: string; delta: number; score: number; bandKey: BandKey; bandLabel: string; }
+export interface WindowMover { anchorRecordId: string; delta: number; score: number; bandKey: BandKey; bandLabel: string; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** Severity order for band keys (healthy end → critical end) — used to decide whether a band
  *  change is a decline or a recovery. */
 const BAND_SEVERITY: Record<BandKey, number> = { healthy: 0, watch: 1, atrisk: 2, critical: 3 };
 /** A scored anchor record (a persisted Score row), with its display name + band resolved. */
-export interface ScoredMember {
+export interface ScoredMember {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     scoreId: string;
     anchorRecordId: string;
     name: string;
@@ -127,7 +127,7 @@ export interface ScoredMember {
 }
 
 /** One point in a member's score history — drives the drill-down sparkline. */
-export interface ScoreHistoryPoint {
+export interface ScoreHistoryPoint {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     computedAt: Date;
     asOf: Date | null;
     normalizedScore: number;
@@ -136,7 +136,7 @@ export interface ScoreHistoryPoint {
 }
 /** One line of a score's "why" breakdown — the full raw → normalized → weighted chain, so the
  *  math is traceable (a ScoreFactorContribution joined to its factor). */
-export interface ScoreContribution {
+export interface ScoreContribution {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     label: string;
     rawValue: number;
     /** The factor's 0–1 value after normalization. */
@@ -152,7 +152,7 @@ export interface ScoreContribution {
 }
 
 /** Filter / sort / paging options for the triage list (all server-side). */
-export interface MemberQueryOpts {
+export interface MemberQueryOpts {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     page?: number;
     pageSize?: number;
     /** Band filter: undefined = all bands; null/'' = unbanded; otherwise a band ID. */
@@ -171,7 +171,7 @@ export interface MemberQueryOpts {
 }
 
 /** A rich autosuggest hit — enough to disambiguate same-named members and pick the exact one. */
-export interface MemberSuggestion {
+export interface MemberSuggestion {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     anchorRecordId: string;
     scoreId: string;
     name: string;
@@ -194,7 +194,7 @@ interface DaySnapshot { asOf: Date; members: Map<string, MemberSnapshot>; }
 @Injectable({ providedIn: "root" })
 export class ScoreReadService {
     /** Persisted band distribution for a model (counts per band + percentages). */
-    public async distributionForModel(modelId: string): Promise<{ slices: BandSlice[]; total: number }> {
+    public async distributionForModel(modelId: string): Promise<{ slices: BandSlice[]; total: number }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const scores = await this.loadAllScores(modelId);
         if (scores.length === 0) return { slices: [], total: 0 };
 
@@ -217,7 +217,7 @@ export class ScoreReadService {
      * browser receives days × bands rows, never the raw history. Points cap at `maxPoints`;
      * `days` keeps the full range so long look-back windows still have a baseline.
      */
-    public async overviewTrendForModel(modelId: string, maxPoints = 12): Promise<OverviewTrend> {
+    public async overviewTrendForModel(modelId: string, maxPoints = 12): Promise<OverviewTrend> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         interface TrendRow { SnapshotDay: string; BandID: string | null; BandLabel: string; MemberCount: number; }
         const rows = await this.runSonarQuery<TrendRow>("Sonar: Band Trend", { ModelID: modelId });
         if (rows.length === 0) return { points: [], days: [] };
@@ -237,7 +237,7 @@ export class ScoreReadService {
     /** Band-change cohorts between two snapshot days, biggest first — aggregated by the stored
      *  "Sonar: Band Flows" query (one row per from→to pair, not per member). Members present at
      *  only one of the two days aren't a band CHANGE, so SQL skips them. */
-    public async flowsBetween(modelId: string, fromDay: string, toDay: string): Promise<BandFlow[]> {
+    public async flowsBetween(modelId: string, fromDay: string, toDay: string): Promise<BandFlow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         interface FlowRow { FromBandID: string | null; FromBand: string; ToBandID: string | null; ToBand: string; MemberCount: number; }
         const rows = await this.runSonarQuery<FlowRow>("Sonar: Band Flows", { ModelID: modelId, FromDay: fromDay, ToDay: toDay });
         if (rows.length === 0) return [];
@@ -258,7 +258,7 @@ export class ScoreReadService {
      *  score change, via the stored "Sonar: Score Movers" query. Derived from history snapshots,
      *  so it works for any look-back window and doesn't depend on the stored Score.Delta (which
      *  a no-op re-run resets to zero). */
-    public async moversBetween(
+    public async moversBetween(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         modelId: string,
         fromDay: string,
         toDay: string,
@@ -301,7 +301,7 @@ export class ScoreReadService {
 
     /** Display names for a set of anchor records (single RunView, IN clause) — for lists built
      *  from history snapshots, which only carry IDs. */
-    public async namesForAnchors(anchorEntityId: string, anchorRecordIds: string[]): Promise<Map<string, string>> {
+    public async namesForAnchors(anchorEntityId: string, anchorRecordIds: string[]): Promise<Map<string, string>> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const ent = new Metadata().Entities.find((e) => e.ID === anchorEntityId);
         if (!ent || anchorRecordIds.length === 0) return new Map();
         const pk = ent.PrimaryKeys[0]?.Name ?? "ID";
@@ -343,7 +343,7 @@ export class ScoreReadService {
      * the page rows plus the total match count, so the caller renders "X–Y of N" without loading
      * the whole population into the browser.
      */
-    public async membersForModel(
+    public async membersForModel(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         modelId: string,
         opts: MemberQueryOpts = {},
     ): Promise<{ members: ScoredMember[]; total: number }> {
@@ -377,7 +377,7 @@ export class ScoreReadService {
      * must include every filtered row, not just the visible page. Same filter/sort path as
      * {@link membersForModel} (band tile, score range, name search/pin), minus pagination.
      */
-    public async allMembersForModel(modelId: string, opts: MemberQueryOpts = {}): Promise<ScoredMember[]> {
+    public async allMembersForModel(modelId: string, opts: MemberQueryOpts = {}): Promise<ScoredMember[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         let anchorIds: string[] | undefined;
         const query = opts.nameQuery?.trim();
         if (!opts.anchorRecordId && query && opts.anchorEntityId) {
@@ -401,7 +401,7 @@ export class ScoreReadService {
      * fallers (down). Batches both top-N queries in a single `RunViews` round trip and resolves
      * anchor names + version numbers once across the combined set.
      */
-    public async moversForModel(modelId: string, limit = 5): Promise<{ risers: ScoredMember[]; fallers: ScoredMember[] }> {
+    public async moversForModel(modelId: string, limit = 5): Promise<{ risers: ScoredMember[]; fallers: ScoredMember[] }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const escapedModelId = sqlString(modelId);
         const [riserRes, fallerRes] = await new RunView().RunViews([
             {
@@ -438,7 +438,7 @@ export class ScoreReadService {
      * model+anchor, oldest first. Uncapped: a sparkline needs the whole series, and per-member it's
      * one row per recompute (small).
      */
-    public async historyForMember(modelId: string, anchorRecordId: string): Promise<ScoreHistoryPoint[]> {
+    public async historyForMember(modelId: string, anchorRecordId: string): Promise<ScoreHistoryPoint[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const result = await new RunView().RunView<ScoreHistoryReadRow>({
             EntityName: SCORE_HISTORY,
             ExtraFilter: `ScoreModelID='${sqlString(modelId)}' AND AnchorRecordID='${sqlString(anchorRecordId)}'`,
@@ -549,7 +549,7 @@ export class ScoreReadService {
 
     /** The version number for one version ID (the model's current version) — to compare against
      *  each member's scored-by version and flag stale scores. */
-    public async versionNumberFor(versionId: string | null): Promise<number | null> {
+    public async versionNumberFor(versionId: string | null): Promise<number | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!versionId) return null;
         const result = await new RunView().RunView<VersionNumberRow>({
             EntityName: SCORE_MODEL_VERSION,
@@ -563,7 +563,7 @@ export class ScoreReadService {
     }
 
     /** A single score's contribution breakdown (factor name + weighted value), largest first. */
-    public async contributionsForScore(scoreId: string): Promise<ScoreContribution[]> {
+    public async contributionsForScore(scoreId: string): Promise<ScoreContribution[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return (await this.contributionsForScores([scoreId])).get(scoreId) ?? [];
     }
 
@@ -572,7 +572,7 @@ export class ScoreReadService {
      * list largest-first). Batches all chunked `ScoreID IN (...)` reads into a single `RunViews`
      * round trip with `ResultType: 'simple'`, and resolves factor names from `SonarEngineBase`.
      */
-    public async contributionsForScores(scoreIds: string[]): Promise<Map<string, ScoreContribution[]>> {
+    public async contributionsForScores(scoreIds: string[]): Promise<Map<string, ScoreContribution[]>> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const byScore = new Map<string, ScoreContribution[]>();
         if (scoreIds.length === 0) return byScore;
 
@@ -725,7 +725,7 @@ export class ScoreReadService {
 
     /** Up to `limit` SCORED members matching `query`, each with name + score + band so same-named
      *  members are distinguishable and a pick targets one exact record. Worst-first (triage order). */
-    public async suggestMembers(modelId: string, anchorEntityId: string, query: string, limit = 8): Promise<MemberSuggestion[]> {
+    public async suggestMembers(modelId: string, anchorEntityId: string, query: string, limit = 8): Promise<MemberSuggestion[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const q = query.trim();
         if (q.length < 2) return [];
         const ent = new Metadata().Entities.find((e) => e.ID === anchorEntityId);

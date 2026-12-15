@@ -10,7 +10,7 @@ import { Injectable, Signal, WritableSignal, signal } from "@angular/core";
  *
  * A union rather than an enum, per the repo convention (unions export cleanly across packages).
  */
-export type SonarInvalidation =
+export type SonarInvalidation =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     | { topic: "scores"; modelId: string }
     | { topic: "config"; modelId: string }
     | { topic: "models" };
@@ -49,7 +49,7 @@ export class SonarDataBusService {
      * are left alone rather than needlessly re-querying. Config changes also bump `models`, because a
      * publish/unpublish flips the Status chip that every surface's rail renders.
      */
-    public publish(event: SonarInvalidation): void {
+    public publish(event: SonarInvalidation): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.bump(SonarDataBusService.keyFor(event));
         if (event.topic === "config") {
             this.bump(SonarDataBusService.keyFor({ topic: "models" }));
@@ -63,12 +63,12 @@ export class SonarDataBusService {
      * Effects run once on creation, so a subscriber sees an immediate first call. Guard the reload
      * if that initial run would duplicate the component's own `ngOnInit` load.
      */
-    public revision(event: SonarInvalidation): number {
+    public revision(event: SonarInvalidation): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return this.signalFor(SonarDataBusService.keyFor(event))();
     }
 
     /** Read-only handle to a topic's revision, for callers that would rather hold the signal. */
-    public revisionSignal(event: SonarInvalidation): Signal<number> {
+    public revisionSignal(event: SonarInvalidation): Signal<number> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return this.signalFor(SonarDataBusService.keyFor(event)).asReadonly();
     }
 

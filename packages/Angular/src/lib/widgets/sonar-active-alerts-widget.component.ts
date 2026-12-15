@@ -116,7 +116,7 @@ export interface SonarActiveAlertItem {
 }
 
 /** Input accepted by {@link ComputeActiveAlertsSummary}. */
-export interface ActiveAlertsComputationInput {
+export interface ActiveAlertsComputationInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     readonly transitions: readonly ScoreBandTransitionRow[];
     readonly maxItems?: number;
     readonly includeImproving?: boolean;

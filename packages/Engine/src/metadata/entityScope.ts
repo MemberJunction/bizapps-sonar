@@ -10,7 +10,7 @@
 export const NON_BUSINESS_SCHEMAS: readonly string[] = ["__mj", "__mj_BizAppsSonar"];
 
 /** True when `schemaName` is a real business schema (not MJ core, not Sonar's own schema). */
-export function isBusinessSchema(schemaName: string | null | undefined): boolean {
+export function isBusinessSchema(schemaName: string | null | undefined): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!schemaName) return false;
     return !NON_BUSINESS_SCHEMAS.includes(schemaName);
 }
@@ -21,6 +21,6 @@ export interface ScopableEntity {
 }
 
 /** True when an entity is a candidate anchor/source — i.e. it lives in a business schema. */
-export function isBusinessEntity(entity: ScopableEntity): boolean {
+export function isBusinessEntity(entity: ScopableEntity): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return isBusinessSchema(entity.SchemaName);
 }

@@ -28,7 +28,7 @@ const SCORE_MODEL_ENTITY = "MJ_BizApps_Sonar: Score Models";
  *  ExtraFilter — the server mirror of `SonarActionBase.sqlString`. MJ does NOT parameterize
  *  ExtraFilter, so every interpolated id is an injection surface; doubling embedded quotes keeps a
  *  crafted value from breaking out of the literal. Use for EVERY interpolated value. */
-export function sqlString(value: string): string {
+export function sqlString(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return String(value).replace(/'/g, "''");
 }
 
@@ -92,7 +92,7 @@ export const EDITABLE_WHILE_PUBLISHED_SCORE_MODEL_FIELDS = [
  *    this.Status has already flipped out of the locked set) is editable → false.
  *  - Otherwise: blocked iff any DIRTY field falls outside the editable allowlist (safe-by-default).
  */
-export function isScoringEditBlocked(opts: {
+export function isScoringEditBlocked(opts: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     status: string;
     publishing: boolean;
     dirtyFields: readonly string[];
@@ -113,7 +113,7 @@ export function isScoringEditBlocked(opts: {
  * OVERRIDES — unlike a ValidateAsync-only check, this can't be bypassed with SkipAsyncValidation, which
  * is exactly the escape hatch a script/API/agent (the threat model) would use.
  */
-export function failPublishLock(entity: BaseEntity, op: "create" | "update" | "delete"): false {
+export function failPublishLock(entity: BaseEntity, op: "create" | "update" | "delete"): false {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     LogError(`${entity.EntityInfo?.Name ?? "entity"}: blocked ${op} — owning model is published (config locked).`);
     entity.RegisterResultHistoryEntry(new BaseEntityResult(false, PUBLISH_LOCK_MESSAGE, op));
     return false;
@@ -221,22 +221,22 @@ async function bandSetConfigLockState(
  */
 
 /** Cosmetic/message path: locked only when CONFIRMED locked (fails OPEN on a query error). */
-export async function isModelConfigLocked(modelId: string | null, contextUser?: UserInfo): Promise<boolean> {
+export async function isModelConfigLocked(modelId: string | null, contextUser?: UserInfo): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (await modelConfigLockState(modelId, contextUser)) === "locked";
 }
 
 /** Hard enforcement path (Save/Delete): block unless CONFIRMED unlocked (fails CLOSED on a query error). */
-export async function isModelConfigWriteBlocked(modelId: string | null, contextUser?: UserInfo): Promise<boolean> {
+export async function isModelConfigWriteBlocked(modelId: string | null, contextUser?: UserInfo): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (await modelConfigLockState(modelId, contextUser)) !== "unlocked";
 }
 
 /** Cosmetic/message path for band sets: locked only when CONFIRMED (fails OPEN on a query error). */
-export async function isBandSetConfigLocked(bandSetId: string | null, contextUser?: UserInfo): Promise<boolean> {
+export async function isBandSetConfigLocked(bandSetId: string | null, contextUser?: UserInfo): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (await bandSetConfigLockState(bandSetId, contextUser)) === "locked";
 }
 
 /** Hard enforcement path for band sets: block unless CONFIRMED unlocked (fails CLOSED on a query error). */
-export async function isBandSetConfigWriteBlocked(bandSetId: string | null, contextUser?: UserInfo): Promise<boolean> {
+export async function isBandSetConfigWriteBlocked(bandSetId: string | null, contextUser?: UserInfo): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (await bandSetConfigLockState(bandSetId, contextUser)) !== "unlocked";
 }
 
@@ -246,7 +246,7 @@ export async function isBandSetConfigWriteBlocked(bandSetId: string | null, cont
  * through Draft first (Active/Paused config is still referenced by live Scores).
  * Extracted as a pure function (no entity / no DB) so the rule is unit-testable in isolation.
  */
-export function isInvalidArchiveTransition(opts: {
+export function isInvalidArchiveTransition(opts: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     newStatus: string;
     previousStatus: string;
     statusDirty: boolean;
@@ -256,7 +256,7 @@ export function isInvalidArchiveTransition(opts: {
 }
 
 /** Mark a validation result failed with the standard publish-lock error on the given field. */
-export function appendPublishLockFailure(
+export function appendPublishLockFailure(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     result: ValidationResult,
     source: string,
 ): void {

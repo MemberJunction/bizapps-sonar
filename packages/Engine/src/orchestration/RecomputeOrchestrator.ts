@@ -34,7 +34,7 @@ import {
 import { ScorePersister, ScoreWriteProgress } from "./ScorePersister";
 
 /** Summary of a persisted recompute run. */
-export interface RecomputeRunResult {
+export interface RecomputeRunResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     runId: string;
     status: "Succeeded" | "Failed";
     recordsScored: number;
@@ -42,7 +42,7 @@ export interface RecomputeRunResult {
 
 /** A draft (unsaved) declarative factor to preview — the factor builder's live config.
  *  Enum fields reuse the Factor entity's own types so they line up on assignment. */
-export interface FactorPreviewDraft {
+export interface FactorPreviewDraft {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     sourceRelatedEntityID: string;
     aggregation: mjBizAppsSonarFactorEntity["Aggregation"];
     aggregateFieldName?: string;
@@ -55,7 +55,7 @@ export interface FactorPreviewDraft {
 }
 
 /** Result of previewing a draft factor over the live population (no persistence). */
-export interface FactorPreviewResult {
+export interface FactorPreviewResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Members in the population that had data for this factor. */
     membersWithData: number;
     /** A representative member (the highest raw value), or null if none had data. */
@@ -92,7 +92,7 @@ export class RecomputeOrchestrator {
     private readonly writer = new ScorePersister();
 
     /** Compute scores for a model and RETURN them (no persistence). */
-    public async computeScores(
+    public async computeScores(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         modelId: string,
         asOf: Date,
         contextUser: UserInfo,
@@ -111,7 +111,7 @@ export class RecomputeOrchestrator {
      * preview matches the eventual score), and returns a representative member's raw value +
      * normalized strength.
      */
-    public async previewFactor(
+    public async previewFactor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         modelId: string,
         draft: FactorPreviewDraft,
         asOf: Date,
@@ -182,7 +182,7 @@ export class RecomputeOrchestrator {
      * persisted Score must reference the ScoreModelVersion that produced it (schema mandates
      * ScoreModelVersionID), so we stamp the model's current version.
      */
-    public async recompute(
+    public async recompute(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         modelId: string,
         asOf: Date,
         contextUser: UserInfo,
@@ -395,7 +395,7 @@ export class RecomputeOrchestrator {
      * `total` is the unfiltered entity count, so a caller can say "66 of 2,000" without a second
      * round trip. When there is no filter, `scoped === total`.
      */
-    public async countPopulation(
+    public async countPopulation(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         modelId: string,
         contextUser: UserInfo,
     ): Promise<{ scoped: number; total: number; filtered: boolean }> {

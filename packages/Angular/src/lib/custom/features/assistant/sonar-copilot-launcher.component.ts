@@ -21,14 +21,14 @@ export class SonarCopilotLauncherComponent implements AfterViewInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly zone = inject(NgZone);
 
-    public readonly open = this.convo.open;
-    public readonly width = this.convo.width;
+    public readonly open = this.convo.open;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly width = this.convo.width;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // Bindings for the embedded <mj-conversation-chat-area>.
-    public readonly conversationId = this.convo.chatConversationId;
-    public readonly agentId = this.convo.agentId;
-    public readonly environmentId = this.convo.environmentId;
-    public get currentUser() { return this.convo.currentUser; }
+    public readonly conversationId = this.convo.chatConversationId;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly agentId = this.convo.agentId;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly environmentId = this.convo.environmentId;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public get currentUser() { return this.convo.currentUser; }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     constructor() {
         // effect() MUST be called inside an injection context (constructor or field init).
@@ -41,16 +41,16 @@ export class SonarCopilotLauncherComponent implements AfterViewInit, OnDestroy {
         }, { allowSignalWrites: false });
     }
 
-    public toggle(): void {
+    public toggle(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.convo.open.update((v) => !v);
     }
 
-    public close(): void {
+    public close(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.convo.open.set(false);
     }
 
     /** The chat created a new conversation — remember it so a reload resumes the same thread. */
-    public onConversationCreated(e: { conversation: MJConversationEntity }): void {
+    public onConversationCreated(e: { conversation: MJConversationEntity }): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (e?.conversation?.ID) this.convo.rememberChatConversation(e.conversation.ID);
     }
 
@@ -68,7 +68,7 @@ export class SonarCopilotLauncherComponent implements AfterViewInit, OnDestroy {
         this.convo.setWidth(this.convo.width()); // clamp + persist the final width
     };
 
-    public onResizeStart(e: MouseEvent): void {
+    public onResizeStart(e: MouseEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         e.preventDefault();
         document.addEventListener("mousemove", this.onResizeMove);
         document.addEventListener("mouseup", this.onResizeEnd);

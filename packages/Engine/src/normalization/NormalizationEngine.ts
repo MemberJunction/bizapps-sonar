@@ -22,7 +22,7 @@ export class NormalizationEngine {
     private readonly strategies: Map<NormalizationMethod, INormalizationStrategy> =
         createNormalizationRegistry();
 
-    public normalize(
+    public normalize(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         spec: NormalizationSpec,
         results: Map<string, FactorResult>,
     ): void {

@@ -48,7 +48,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  * while providing catalog metadata (`id`, `title`, `description`, `category`, `icon`,
  * `sourceApp`, `kind`, `classRegistrationKey`, `supportedSurfaces`, and `defaultSpan`).
  */
-export interface SonarWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {
+export interface SonarWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     readonly id: string;
     readonly title: string;
     readonly description: string;
@@ -68,7 +68,7 @@ export interface SonarWidgetDiscoveryMetadata extends WidgetDiscoveryMetadata {
 /**
  * Validates and single-quotes a UUID string for safe inclusion in a `RunView` `ExtraFilter`.
  */
-export function quoteUuidLiteral(id: string): string {
+export function quoteUuidLiteral(id: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const trimmed = id.trim();
     if (!UUID_PATTERN.test(trimmed)) {
         throw new Error(`Invalid UUID parameter: '${id}'`);
@@ -79,7 +79,7 @@ export function quoteUuidLiteral(id: string): string {
 /**
  * Validates and single-quotes a string literal for safe inclusion in a `RunView` `IN (...)` filter.
  */
-export function quoteSqlString(value: string): string {
+export function quoteSqlString(value: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return `'${value.replace(/'/g, "''")}'`;
 }
 

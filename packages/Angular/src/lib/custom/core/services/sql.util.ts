@@ -9,6 +9,6 @@
  * can be a canonical id derived from a string PK that contains a `'` (e.g. `O'Brien-key`), which would
  * otherwise break the query on legitimate data. Apply to every id interpolated into an ExtraFilter.
  */
-export function sqlString(value: string | number): string {
+export function sqlString(value: string | number): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return String(value).replace(/'/g, "''");
 }

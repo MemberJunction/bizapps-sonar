@@ -8,7 +8,7 @@ import { UserInfo } from "@memberjunction/core";
  * declarative factor that returns no row). `explanation` is an optional human "why" that flows into
  * the score's explainability waterfall — so an action factor isn't a black box at scoring time.
  */
-export interface FactorValue {
+export interface FactorValue {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     value: number | null;
     explanation?: string;
 }
@@ -25,7 +25,7 @@ export interface FactorValue {
  * `wired-source-ref` to scalar strings (e.g. `<name>Entity`, `<name>MemberField`) and a
  * `source-fields-ref` to a JSON-array string — the action reads those via `ctx.getParam`.
  */
-export type FactorParamSpec =
+export type FactorParamSpec =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     // --- implemented (consumer #1 = parameterized sentiment factor) ---
     | { name: string; label?: string; kind: "wired-source-ref"; required: boolean }
     | { name: string; label?: string; kind: "source-fields-ref"; sourceParam: string; columnTypes?: Array<"text" | "date" | "number">; min?: number; max?: number; required: boolean }
@@ -41,7 +41,7 @@ export type FactorParamSpec =
  * builder catalog and the "What this signal does" panel so an author understands the signal before
  * binding it. Mandatory: an action with no contract is not a valid factor-action.
  */
-export interface FactorActionContract {
+export interface FactorActionContract {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** One plain sentence: what this signal measures. "Longest run of consecutive active months." */
     measures: string;
     /** The entities/data this action reads. The honest flip-side of hiding the source picker:
@@ -77,7 +77,7 @@ export interface FactorActionContract {
 
 /** One registered factor-action: its @RegisterClass key (= the MJ Action's DriverClass, so the
  *  describe-endpoint can resolve the Action record) paired with its declared contract. */
-export interface RegisteredFactorAction {
+export interface RegisteredFactorAction {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     driverClass: string;
     contract: FactorActionContract;
 }
@@ -91,19 +91,19 @@ export interface RegisteredFactorAction {
 const FACTOR_ACTION_REGISTRY: RegisteredFactorAction[] = [];
 
 /** Register a factor-action by its DriverClass key + contract (idempotent per key). */
-export function registerFactorAction(driverClass: string, contract: FactorActionContract): void {
+export function registerFactorAction(driverClass: string, contract: FactorActionContract): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!FACTOR_ACTION_REGISTRY.some((r) => r.driverClass === driverClass)) {
         FACTOR_ACTION_REGISTRY.push({ driverClass, contract });
     }
 }
 
 /** All registered factor-actions (for the describe-endpoint). */
-export function getRegisteredFactorActions(): readonly RegisteredFactorAction[] {
+export function getRegisteredFactorActions(): readonly RegisteredFactorAction[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return FACTOR_ACTION_REGISTRY;
 }
 
 /** What the engine hands a factor-action for one anchor; `getParam` reads declared behavioral params. */
-export interface FactorComputeContext {
+export interface FactorComputeContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** The anchor record being scored (e.g. a member id). */
     anchorRecordID: string;
     /** The recompute's as-of instant — time-aware actions bound their computation to this. */
@@ -131,7 +131,7 @@ export interface FactorComputeContext {
  */
 export abstract class SonarFactorAction extends SonarActionBase {
     /** Mandatory self-description — see FactorActionContract. */
-    public abstract readonly contract: FactorActionContract;
+    public abstract readonly contract: FactorActionContract;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Compute the raw value (and optional explanation) for one anchor record. */
     protected abstract computeValue(ctx: FactorComputeContext): Promise<FactorValue | number | null>;

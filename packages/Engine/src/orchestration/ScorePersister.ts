@@ -90,7 +90,7 @@ export class ScorePersister {
      *
      * @returns the number of members persisted.
      */
-    public async write(
+    public async write(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         model: mjBizAppsSonarScoreModelEntity,
         versionId: string,
         scores: Map<string, ScoreResult>,

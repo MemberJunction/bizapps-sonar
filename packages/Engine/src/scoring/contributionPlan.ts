@@ -28,7 +28,7 @@ export interface ContributionPlan {
  * fewer factors leaves stale contribution rows behind, and a stale row is worse than a missing one
  * because the explainability waterfall would show a factor the current version no longer scores.
  */
-export function planContributions(existingCount: number, computedCount: number): ContributionPlan {
+export function planContributions(existingCount: number, computedCount: number): ContributionPlan {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const safeExisting = Math.max(0, existingCount);
     const safeComputed = Math.max(0, computedCount);
     return {
@@ -45,7 +45,7 @@ export function planContributions(existingCount: number, computedCount: number):
  * member had NO data on, which is exactly when that factor is hurting them most. Anything reasoning
  * about *why* a score is low must rank on the configured `ModelFactor.Weight`, not on this.
  */
-export function percentOfTotal(weightedValue: number, rawScore: number): number | null {
+export function percentOfTotal(weightedValue: number, rawScore: number): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (rawScore === 0 || !Number.isFinite(rawScore) || !Number.isFinite(weightedValue)) return null;
     return weightedValue / rawScore;
 }

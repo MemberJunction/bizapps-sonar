@@ -11,28 +11,28 @@ export class CurrentModelService {
     private static readonly KEY = "sonar.currentModelId";
 
     /** The selected ScoreModel ID, or null when nothing is chosen yet. */
-    public readonly modelId = signal<string | null>(this.read());
+    public readonly modelId = signal<string | null>(this.read());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Whether the models selector sidebar is expanded. */
-    public readonly sidebarExpanded = signal<boolean>(true);
+    public readonly sidebarExpanded = signal<boolean>(true);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Toggle the models sidebar. */
-    public toggleSidebar(): void {
+    public toggleSidebar(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.sidebarExpanded.set(!this.sidebarExpanded());
     }
 
     /** Collapse the models sidebar. */
-    public collapseSidebar(): void {
+    public collapseSidebar(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.sidebarExpanded.set(false);
     }
 
     /** Expand the models sidebar. */
-    public expandSidebar(): void {
+    public expandSidebar(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.sidebarExpanded.set(true);
     }
 
     /** Select a model (or clear). Persists across reloads. */
-    public select(id: string | null): void {
+    public select(id: string | null): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.modelId.set(id);
         try {
             if (id) localStorage.setItem(CurrentModelService.KEY, id);

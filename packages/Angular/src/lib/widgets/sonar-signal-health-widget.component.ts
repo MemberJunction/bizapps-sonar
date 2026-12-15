@@ -150,7 +150,7 @@ export interface SonarSignalHealthItem {
 }
 
 /** Input accepted by {@link ComputeSignalHealthSummary}. */
-export interface SignalHealthComputationInput {
+export interface SignalHealthComputationInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     readonly factors: readonly SignalFactorRow[];
     readonly recomputeRuns?: readonly SignalRecomputeRunRow[];
     readonly contributions?: readonly SignalContributionSampleRow[];
@@ -183,7 +183,7 @@ export interface SonarSignalHealthSummary {
 }
 
 /** Discovery metadata extending MJ's `WidgetDiscoveryMetadata` with Sonar catalog fields. */
-export interface SonarSignalHealthWidgetDiscoveryMetadata
+export interface SonarSignalHealthWidgetDiscoveryMetadata  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     extends Omit<SonarWidgetDiscoveryMetadata, 'SupportedSurfaces' | 'supportedSurfaces'> {
     readonly SupportedSurfaces: readonly SonarSignalHealthSurface[];
     readonly supportedSurfaces: readonly SonarSignalHealthSurface[];

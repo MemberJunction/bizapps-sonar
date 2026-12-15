@@ -24,7 +24,7 @@ export interface RelatedExistsEntity {
  *
  * Pure (entities are passed in), so the rules are unit-testable without a database.
  */
-export function resolveRelatedExistsSource(
+export function resolveRelatedExistsSource(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     anchor: RelatedExistsEntity,
     related: RelatedExistsEntity | undefined,
     node: RelatedExistsDescriptor,

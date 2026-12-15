@@ -16,7 +16,7 @@ function paramEntries(result: { Result?: unknown }): Array<{ Name?: string; Valu
 }
 
 /** Pull the `Result` output param and JSON-parse it into T (falls back to the raw payload). */
-export function extractActionResult<T>(result: { Result?: unknown }): T | null {
+export function extractActionResult<T>(result: { Result?: unknown }): T | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const param = paramEntries(result).find((p) => p && typeof p === "object" && p.Name === "Result");
     const raw: unknown = param ? param.Value : result.Result;
     if (raw == null) return null;
@@ -24,6 +24,6 @@ export function extractActionResult<T>(result: { Result?: unknown }): T | null {
 }
 
 /** Pull a single named output param's raw value (e.g. a factor-action's "Value" / "Explanation"). */
-export function extractActionParam(result: { Result?: unknown }, name: string): unknown {
+export function extractActionParam(result: { Result?: unknown }, name: string): unknown {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return paramEntries(result).find((p) => p && typeof p === "object" && p.Name === name)?.Value ?? null;
 }

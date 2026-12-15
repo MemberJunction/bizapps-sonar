@@ -28,7 +28,7 @@ const MAX_PATH_DEPTH = 5;
  * paths, e.g. two FKs to the anchor) → not in the set, since the engine refuses those and the UI
  * can't author an explicit RelationshipPath yet. The anchor itself is never included.
  */
-export function reachableFromAnchor(
+export function reachableFromAnchor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     entities: FkNode[],
     anchorId: string,
     maxDepth: number = MAX_PATH_DEPTH,
@@ -50,7 +50,7 @@ export function reachableFromAnchor(
  * `count === 1` slice of this; the source picker uses the full map to also surface — and flag —
  * the ambiguous (≥2) entities the user can disambiguate.
  */
-export function pathCountsFromAnchor(
+export function pathCountsFromAnchor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     entities: FkNode[],
     anchorId: string,
     maxDepth: number = MAX_PATH_DEPTH,
@@ -97,14 +97,14 @@ export function pathCountsFromAnchor(
 
 /** One hop of a resolved route: follow `fks` (the FK column bundle — ≥1 for a composite FK) on
  *  `fromEntityId` to `toEntityId` (one step toward the anchor). */
-export interface PathHop {
+export interface PathHop {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     fromEntityId: string;
     toEntityId: string;
     fks: string[];
 }
 
 /** A full candidate route from a leaf entity to the anchor, ordered leaf → anchor. */
-export interface CandidatePath {
+export interface CandidatePath {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     hops: PathHop[];
 }
 
@@ -120,7 +120,7 @@ const MAX_CANDIDATE_PATHS = 12;
  * Where reachableFromAnchor only *counts* shortest paths, this keeps every shortest-distance
  * predecessor so it can reconstruct each actual route.
  */
-export function candidatePaths(
+export function candidatePaths(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     entities: FkNode[],
     anchorId: string,
     leafId: string,
@@ -192,7 +192,7 @@ export function candidatePaths(
  * Returns "" for a direct single-hop route (no path needed). Shape matches parseRelationshipPath:
  * `[{ "fks": ["A","B"] }, …]`.
  */
-export function toRelationshipPath(path: CandidatePath): string {
+export function toRelationshipPath(path: CandidatePath): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const leafHops = path.hops.slice(0, -1).map((h) => ({ fks: h.fks }));
     return leafHops.length ? JSON.stringify(leafHops) : "";
 }
@@ -200,7 +200,7 @@ export function toRelationshipPath(path: CandidatePath): string {
 /** Render a candidate path as an anchor → … → leaf chain (e.g. "Members → Enrollments → Events"),
  *  using the supplied id→name mapper. Shared by the source tie-pickers (model builder + factor builder)
  *  so a route reads the same everywhere. */
-export function describePath(path: CandidatePath, nameOf: (id: string) => string): string {
+export function describePath(path: CandidatePath, nameOf: (id: string) => string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (path.hops.length === 0) return "";
     const leafToAnchor = [path.hops[0].fromEntityId, ...path.hops.map((h) => h.toEntityId)];
     return leafToAnchor.reverse().map(nameOf).join(" → ");

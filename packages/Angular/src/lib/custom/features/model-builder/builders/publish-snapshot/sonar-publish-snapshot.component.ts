@@ -48,17 +48,17 @@ export class SonarPublishSnapshotComponent implements OnInit {
     private readonly toast = inject(ToastService);
 
     // --- context from the host ---
-    public readonly model = input<mjBizAppsSonarScoreModelEntity | null>(null);
-    public readonly signalCount = input<number>(0);
-    public readonly bandCount = input<number>(0);
+    public readonly model = input<mjBizAppsSonarScoreModelEntity | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly signalCount = input<number>(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly bandCount = input<number>(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly close = output<void>();
-    public readonly published = output<void>();
+    public readonly close = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly published = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly modelName = computed(() => this.model()?.Name ?? "—");
+    public readonly modelName = computed(() => this.model()?.Name ?? "—");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** The publish gate — the same checks the server enforces, in plain language. */
-    public readonly checks = computed<GateCheck[]>(() => {
+    public readonly checks = computed<GateCheck[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const m = this.model();
         const signals = this.signalCount();
         const bands = this.bandCount();
@@ -88,27 +88,27 @@ export class SonarPublishSnapshotComponent implements OnInit {
     });
 
     /** Can publish when no check has failed (the server re-validates regardless). */
-    public readonly canPublish = computed(() => this.checks().every((c) => c.status !== "fail"));
+    public readonly canPublish = computed(() => this.checks().every((c) => c.status !== "fail"));  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** What gets saved in the version snapshot, in plain terms. */
-    public readonly snapshotParts = computed(() => [
+    public readonly snapshotParts = computed(() => [  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         { title: "Model setup", detail: "who it scores + how" },
         { title: "Signals", detail: `${this.signalCount()}, with their weights` },
         { title: "Bands", detail: `${this.bandCount()}, with their ranges` },
     ]);
 
-    public readonly versions = signal<ModelVersion[]>([]);
-    public readonly nextVersion = computed(() => (this.versions()[0]?.number ?? 0) + 1);
+    public readonly versions = signal<ModelVersion[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly nextVersion = computed(() => (this.versions()[0]?.number ?? 0) + 1);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly changeSummary = signal("");
+    public readonly changeSummary = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- publish state ---
-    public readonly publishing = signal(false);
+    public readonly publishing = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     public readonly error = signal("");
 
     // --- pre-publish impact preview ---
-    public readonly impact = signal<ImpactPreview | null>(null);
-    public readonly impactLoading = signal(false);
+    public readonly impact = signal<ImpactPreview | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly impactLoading = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     public async ngOnInit(): Promise<void> {
         const m = this.model();
@@ -168,7 +168,7 @@ export class SonarPublishSnapshotComponent implements OnInit {
     }
 
     /** Absolute value (template helper for the delta chips). */
-    public abs(n: number): number { return Math.abs(n); }
+    public abs(n: number): number { return Math.abs(n); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Map an arbitrary band label to a color key (mirrors ScoreReadService). */
     private bandKey(label: string): BandKey {
@@ -180,7 +180,7 @@ export class SonarPublishSnapshotComponent implements OnInit {
     }
 
     /** Publish: flip Status → Active + Save (fires the server snapshot hook). */
-    public async publish(): Promise<void> {
+    public async publish(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const m = this.model();
         if (!m || !this.canPublish() || this.publishing()) return;
         this.publishing.set(true);

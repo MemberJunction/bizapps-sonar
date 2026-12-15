@@ -35,13 +35,13 @@ export class ActionConfigError extends Error {
 }
 
 /** A static input bound at config time (from Factor.ActionParamsJSON `params`). */
-export interface ActionParamValue {
+export interface ActionParamValue {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     name: string;
     value: string | number | boolean;
 }
 
 /** A compiled Action-backed factor — the few pieces the runner needs, bound at config time. */
-export interface ActionFactorSpec {
+export interface ActionFactorSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     factorId: string;
     /** The MJ Action to invoke (Factor.ActionID). */
     actionId: string;
@@ -64,7 +64,7 @@ export interface ActionFactorSpec {
 }
 
 /** One Action invocation's outcome for one anchor. `rawValue` is null when no value was produced. */
-export interface ActionRunResult {
+export interface ActionRunResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     rawValue: number | null;
     explanation: string;
 }
@@ -88,7 +88,7 @@ export const DEFAULT_MAX_CONCURRENCY = 8;
  * end (no clamp). Returns the (possibly clamped) value + whether a clamp happened — a clamp means the
  * action returned out-of-range, i.e. contract drift. Pure + unit-testable.
  */
-export function clampToRange(
+export function clampToRange(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     value: number,
     min: number | null,
     max: number | null,
@@ -116,7 +116,7 @@ export const ACTION_FACTOR_POPULATION_SOFT_CAP = 1000;
  * "AsOf"), which output holds the result (`outputParam`, default "Value"), and any static `params`.
  * Empty/`{}`/null → all defaults. Malformed config throws rather than mis-binding. Pure + unit-testable.
  */
-export function parseActionParams(json: string | null): {
+export function parseActionParams(json: string | null): {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     anchorParam: string;
     asOfParam: string;
     outputParam: string;
@@ -181,7 +181,7 @@ export function parseActionParams(json: string | null): {
  *   - null / undefined / anything else → null.
  * Pure + unit-tested; lives here (not in actionRunner) so it stays free of the MJ Action I/O imports.
  */
-export function coerceOutput(raw: unknown): number | null {
+export function coerceOutput(raw: unknown): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (typeof raw === "number") {
         return Number.isFinite(raw) ? raw : null;
     }

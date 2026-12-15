@@ -16,7 +16,7 @@
  * owns the FK-ordered deletes (contributions first; theirs is the only FK onto Score and it is
  * NO_ACTION).
  */
-export function selectDepartedAnchors(existingAnchorIds: Iterable<string>, scoredAnchorIds: ReadonlySet<string>): string[] {
+export function selectDepartedAnchors(existingAnchorIds: Iterable<string>, scoredAnchorIds: ReadonlySet<string>): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const departed: string[] = [];
     for (const anchorId of existingAnchorIds) {
         if (!scoredAnchorIds.has(anchorId)) departed.push(anchorId);

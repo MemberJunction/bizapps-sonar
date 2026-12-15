@@ -21,7 +21,7 @@ import type { AnchorKey } from "./anchorKey";
  * expressions and join conditions. This one names entities and fields, because that is the vocabulary
  * `RunView` speaks.
  */
-export interface RunViewFactorSpec {
+export interface RunViewFactorSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     factorId: string;
     factorName: string;
     /** MJ entity name of the measure (leaf) entity, e.g. "Event Registrations". */

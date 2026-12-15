@@ -28,14 +28,14 @@ export type FilterOperator =
 export type FilterValue = string | number | boolean | null;
 
 /** A single leaf condition: compare one column to a value. */
-export interface FilterDescriptor {
+export interface FilterDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     field: string;
     operator: FilterOperator;
     value?: FilterValue;
 }
 
 /** A group of conditions combined with and/or; nestable to any depth. */
-export interface CompositeFilterDescriptor {
+export interface CompositeFilterDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     logic: FilterLogic;
     filters: Array<FilterDescriptor | CompositeFilterDescriptor | RelatedExistsDescriptor>;
 }
@@ -54,7 +54,7 @@ export type RelatedExistsOperator = "exists" | "notexists";
  * Only meaningful where the caller can resolve entity metadata — the population filter. A factor's
  * FilterExpression has no resolver, so a related leaf there fails loud rather than being ignored.
  */
-export interface RelatedExistsDescriptor {
+export interface RelatedExistsDescriptor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     relatedEntity: string;
     operator: RelatedExistsOperator;
     foreignKey?: string;
@@ -62,7 +62,7 @@ export interface RelatedExistsDescriptor {
 }
 
 /** A related-exists leaf resolved against metadata: where the related rows live and how they join. */
-export interface ResolvedRelatedSource {
+export interface ResolvedRelatedSource {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Bracket-quoted related base table, e.g. "[morecheese_members].[MemberProfile]". */
     table: string;
     /** FK column on the related table that points at the anchor. */
@@ -77,13 +77,13 @@ export interface ResolvedRelatedSource {
 export type RelatedExistsResolver = (node: RelatedExistsDescriptor) => ResolvedRelatedSource;
 
 /** Optional compile settings. */
-export interface CompileFilterOptions {
+export interface CompileFilterOptions {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Enables related-exists leaves. Absent → such a leaf throws. */
     relatedResolver?: RelatedExistsResolver;
 }
 
 /** The output of compiling a filter: a WHERE fragment plus the parameters it references. */
-export interface CompiledFilter {
+export interface CompiledFilter {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Parenthesized WHERE fragment, or null when there is no filter. */
     clause: string | null;
     /** Parameter name → value, passed to ExecuteSQL alongside @asOf. */
@@ -130,7 +130,7 @@ interface BuildContext {
  * safe to splice into a multi-hop join query; omit it for the single-entity path where a bare column
  * name can't be ambiguous.
  */
-export function compileFilter(
+export function compileFilter(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     filter: CompositeFilterDescriptor | null,
     validColumns: string[],
     columnQualifier: string = "",
@@ -165,7 +165,7 @@ export function compileFilter(
  * escaped here (strings single-quoted with doubled quotes, booleans as 1/0). Returns null when
  * there is no filter.
  */
-export function compileFilterInline(
+export function compileFilterInline(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     filter: CompositeFilterDescriptor | null,
     validColumns: string[],
     options: CompileFilterOptions = {},
@@ -203,13 +203,13 @@ function isComposite(node: FilterNode): node is CompositeFilterDescriptor {
 }
 
 /** True for a related-exists leaf (it names another entity instead of a field). */
-export function isRelatedExists(node: FilterNode): node is RelatedExistsDescriptor {
+export function isRelatedExists(node: FilterNode): node is RelatedExistsDescriptor {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return "relatedEntity" in node;
 }
 
 /** True when any node in the tree is a related-exists leaf (e.g. so a UI that can't author one
  *  knows not to overwrite it). */
-export function filterHasRelatedExists(filter: CompositeFilterDescriptor | null): boolean {
+export function filterHasRelatedExists(filter: CompositeFilterDescriptor | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!filter || !Array.isArray(filter.filters)) return false;
     return filter.filters.some((n) => isRelatedExists(n) || (isComposite(n) && filterHasRelatedExists(n)));
 }

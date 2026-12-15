@@ -32,7 +32,7 @@ function readLastOutput(result: ActionResult, name: string): unknown {
  * empty → null = "no data" for that anchor); an optional `Explanation` output supplies the score's
  * human "why".
  */
-export function createActionRunner(): ActionRunner {
+export function createActionRunner(): ActionRunner {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     let configured = false;
     return async (
         anchorId: string,

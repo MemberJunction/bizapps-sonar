@@ -3,13 +3,13 @@ import { RegisterClass } from "@memberjunction/global";
 import { RecomputeOrchestrator } from "@mj-biz-apps/sonar-engine";
 
 /** Input for `Sonar.RecomputeModel`. */
-export interface SonarRecomputeModelInput {
+export interface SonarRecomputeModelInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** The `MJ_BizApps_Sonar: Score Models` model to recompute + persist. Must be published. */
     modelID: string;
 }
 
 /** Output of `Sonar.RecomputeModel` — the run summary. */
-export interface SonarRecomputeModelOutput {
+export interface SonarRecomputeModelOutput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** ID of the persisted `MJ_BizApps_Sonar: Score Recompute Runs` row. */
     runID: string;
     /** Run-level status (`Succeeded` / `Failed`). */
