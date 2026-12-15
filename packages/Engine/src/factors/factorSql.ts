@@ -7,7 +7,7 @@ import type { AnchorKey } from "./anchorKey";
  * on the anchor-adjacent table + its SQL type for the OPENJSON shred. Order matches AnchorKey.values
  * and the anchor entity's primary-key order.
  */
-export interface AnchorKeyColumn {
+export interface AnchorKeyColumn {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** FK column on the related/last-join table that points at this anchor PK column. */
     fkColumn: string;
     /** SQL type for the OPENJSON WITH declaration (e.g. "uniqueidentifier", "int", "nvarchar(450)"). */
@@ -25,14 +25,14 @@ export interface AnchorKeyColumn {
  *  - SinceEvent       — `[anchorDate + offset, asOf]`; window STARTS at a per-anchor date (e.g. join date).
  *  - RenewalRelative  — `[anchorDate + offset, anchorDate]` capped at asOf; window ENDS at a per-anchor date.
  */
-export type CompiledWindow =
+export type CompiledWindow =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     | { kind: "Rolling"; dateColumn: string; lengthDays: number | null; lengthMonths: number | null }
     | { kind: "Calendar"; dateColumn: string; period: "month" | "quarter" | "year" }
     | { kind: "SinceEvent"; dateColumn: string; anchorDateColumn: string; offsetDays: number }
     | { kind: "RenewalRelative"; dateColumn: string; anchorDateColumn: string; offsetDays: number };
 
 /** Window kinds whose bounds come from a per-anchor date column (so the query must join the anchor). */
-export function windowNeedsAnchorJoin(window: CompiledWindow | null): boolean {
+export function windowNeedsAnchorJoin(window: CompiledWindow | null): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return window?.kind === "SinceEvent" || window?.kind === "RenewalRelative";
 }
 
@@ -43,7 +43,7 @@ export function windowNeedsAnchorJoin(window: CompiledWindow | null): boolean {
  * side to the joined parent's primary key, so every hop is many-to-one *toward* the anchor —
  * which means no row fan-out and `COUNT(*)`/`SUM` stay correct.
  */
-export interface CompiledJoin {
+export interface CompiledJoin {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Bracket-quoted joined (parent) table, e.g. "[comm].[EmailSend]". */
     table: string;
     /** Alias for the joined table within the query, e.g. "h1". */
@@ -61,7 +61,7 @@ export interface CompiledJoin {
  * by the FactorCompiler (translation); consumed by CompiledFactorEvaluator (execution).
  * Runtime inputs (anchorIds, asOf) are NOT part of the spec — they are bound at run time.
  */
-export interface CompiledFactorSpec {
+export interface CompiledFactorSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** The Factor this spec was compiled from (for explanation text / debugging). */
     factorId: string;
     /** Fully-qualified related (leaf/measure) table, already bracket-quoted, e.g. "[CRM].[Activity]". */
@@ -86,7 +86,7 @@ export interface CompiledFactorSpec {
 }
 
 /** One result row shape coming back from the compiled query. */
-export interface AggregateRow {
+export interface AggregateRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     anchorId: string;
     rawValue: number;
 }
@@ -99,7 +99,7 @@ export interface AggregateRow {
  * and no string interpolation of values (so no injection surface). `asOf` is the `@asOf` parameter;
  * window starts are derived in-SQL via DATEADD.
  */
-export function buildFactorSql(spec: CompiledFactorSpec): string {
+export function buildFactorSql(spec: CompiledFactorSpec): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const joins = spec.joins ?? [];
     // The anchor FK lives on the last joined table (multi-hop) or the related table (single-hop).
     // Single-hop is qualified by the related table's full name (no alias) so the multi-hop leftRefs
@@ -157,7 +157,7 @@ export function buildFactorSql(spec: CompiledFactorSpec): string {
  * `{ id, v0, v1, … }` — the canonical id (for GROUP BY + result-map key) plus the per-column key
  * values in primary-key order (for the JOIN). One parameter, regardless of population size.
  */
-export function buildAnchorKeysJson(anchors: AnchorKey[]): string {
+export function buildAnchorKeysJson(anchors: AnchorKey[]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return JSON.stringify(
         anchors.map((a) => {
             const row: Record<string, string | number> = { id: a.id };
@@ -222,7 +222,7 @@ function calendarPeriodStart(period: "month" | "quarter" | "year"): string {
  * MissingDataPolicy decides what that becomes). normalizedContribution is left null — the
  * NormalizationEngine fills it later.
  */
-export function mapAggregateRows(
+export function mapAggregateRows(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     spec: CompiledFactorSpec,
     rows: AggregateRow[],
 ): Map<string, FactorResult> {
@@ -284,7 +284,7 @@ const FIELD_AGGREGATE_FUNCTIONS: Record<string, string> = {
  * used in the FROM); every column reference is prefixed with it so multi-hop queries don't hit
  * ambiguous-column errors.
  */
-export function buildAggregateExpression(
+export function buildAggregateExpression(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     aggregation: string | null,
     aggregateFieldName: string | null,
     validColumns: string[],

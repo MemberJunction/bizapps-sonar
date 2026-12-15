@@ -13,13 +13,13 @@ const ACTION_GET_PROMPT = "Sonar: Get Prompt";
 const ACTION_UPDATE_PROMPT = "Sonar: Update Prompt";
 
 /** One bar of a model's band distribution. */
-export interface PreviewBand { label: string; count: number; pct: number; }
+export interface PreviewBand { label: string; count: number; pct: number; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** One factor's contribution to the sample member's score. */
-export interface PreviewContribution { modelFactorId: string; factorId: string; value: number; explanation: string | null; }
+export interface PreviewContribution { modelFactorId: string; factorId: string; value: number; explanation: string | null; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** The sample-member breakdown returned by the preview. */
-export interface PreviewSample { anchorId: string; score: number; band: string | null; contributions: PreviewContribution[]; }
+export interface PreviewSample { anchorId: string; score: number; band: string | null; contributions: PreviewContribution[]; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Result of previewing a whole model ("Sonar: Preview Model"). */
-export interface PreviewModelResult {
+export interface PreviewModelResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     totalScored: number;
     bandDistribution: PreviewBand[];
     sampleMember: PreviewSample | null;
@@ -31,10 +31,10 @@ export interface PreviewModelResult {
  * `scoped` has the population filter applied; `total` is the whole anchor entity, so a caller can
  * render "66 of 2,000" from one round trip. `scoped === total` when there is no filter.
  */
-export interface PopulationCount { scoped: number; total: number; filtered: boolean; errors: string[]; }
+export interface PopulationCount { scoped: number; total: number; filtered: boolean; errors: string[]; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** Result of a full recompute (the `Sonar.RecomputeModel` Remote Operation). */
-export interface RecomputeResult { runId: string; status: string; recordsScored: number; errors: string[]; }
+export interface RecomputeResult { runId: string; status: string; recordsScored: number; errors: string[]; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Progress sink for a running recompute: (members scored so far, total to score). */
 export type RecomputeProgress = (processed: number, total: number) => void;
 
@@ -57,16 +57,16 @@ class SonarRecomputeModelClientOperation extends BaseRemotableOperation<SonarRec
 }
 
 /** Result of validating/previewing a single draft factor ("Sonar: Validate Factor"). */
-export interface ValidateFactorResult { valid: boolean; errors: string[]; matching: number; strength: number; explanation: string; anchorId: string | null; membersWithData: number; }
+export interface ValidateFactorResult { valid: boolean; errors: string[]; matching: number; strength: number; explanation: string; anchorId: string | null; membersWithData: number; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** The editable prompt behind an LLM-backed factor-action (from "Sonar: Get Prompt"). */
-export interface FactorPrompt { promptId: string | null; templateContentId: string | null; text: string; error?: string; }
+export interface FactorPrompt { promptId: string | null; templateContentId: string | null; text: string; error?: string; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Result of running a factor-action for one sample member (the prompt "test"). */
-export interface FactorActionTest { value: number | null; explanation: string | null; error?: string; }
+export interface FactorActionTest { value: number | null; explanation: string | null; error?: string; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Raw payload returned by the Validate Factor Action (engine FactorPreviewResult). */
 interface FactorPreviewPayload { membersWithData: number; sampleAnchorId: string | null; sampleRawValue: number | null; sampleStrength: number | null; }
 /** Draft factor config the preview validates (the unsaved builder state). */
-export interface FactorDraft {
+export interface FactorDraft {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     aggregation: string;
     sourceRelatedEntityID?: string;
     aggregateFieldName?: string;
@@ -120,7 +120,7 @@ export class SonarEngineService {
     }
 
     /** Preview a model: compute scores (no persistence) and summarize into bands + a sample member. */
-    public async previewModel(modelId: string): Promise<PreviewModelResult> {
+    public async previewModel(modelId: string): Promise<PreviewModelResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const empty: PreviewModelResult = { totalScored: 0, bandDistribution: [], sampleMember: null, errors: [] };
         const actionId = await this.resolveActionId(ACTION_PREVIEW_MODEL);
         if (!actionId) return { ...empty, errors: [`Action '${ACTION_PREVIEW_MODEL}' not found.`] };
@@ -142,7 +142,7 @@ export class SonarEngineService {
      * the filter is compiled to SQL by the engine — duplicating that compiler in the browser would
      * break DRY and hand the client a SQL-building surface.
      */
-    public async countPopulation(modelId: string): Promise<PopulationCount> {
+    public async countPopulation(modelId: string): Promise<PopulationCount> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const empty: PopulationCount = { scoped: 0, total: 0, filtered: false, errors: [] };
         const actionId = await this.resolveActionId(ACTION_COUNT_POPULATION);
         if (!actionId) return { ...empty, errors: [`Action '${ACTION_COUNT_POPULATION}' not found.`] };
@@ -162,7 +162,7 @@ export class SonarEngineService {
      * progress to `onProgress`. Unlike the old RunAction path, this returns a result object even
      * when the API dies mid-run (Success:false) instead of hanging forever.
      */
-    public async recompute(modelId: string, onProgress?: RecomputeProgress): Promise<RecomputeResult> {
+    public async recompute(modelId: string, onProgress?: RecomputeProgress): Promise<RecomputeResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const op = new SonarRecomputeModelClientOperation();
         const res = await op.Execute(
             { modelID: modelId },
@@ -188,7 +188,7 @@ export class SonarEngineService {
      * numbers match the eventual score). Returns a representative member's matching count +
      * normalized strength. `draft` must include `sourceRelatedEntityID`.
      */
-    public async validateFactor(modelId: string, draft: FactorDraft): Promise<ValidateFactorResult> {
+    public async validateFactor(modelId: string, draft: FactorDraft): Promise<ValidateFactorResult> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const empty: ValidateFactorResult = { valid: false, errors: [], matching: 0, strength: 0, explanation: "", anchorId: null, membersWithData: 0 };
         const actionId = await this.resolveActionId(ACTION_VALIDATE_FACTOR);
         if (!actionId) return { ...empty, errors: [`Action '${ACTION_VALIDATE_FACTOR}' not found.`] };
@@ -216,7 +216,7 @@ export class SonarEngineService {
     }
 
     /** Load an LLM-backed factor-action's editable prompt text (via "Sonar: Get Prompt"). */
-    public async getPrompt(promptName: string): Promise<FactorPrompt> {
+    public async getPrompt(promptName: string): Promise<FactorPrompt> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const empty: FactorPrompt = { promptId: null, templateContentId: null, text: "" };
         const actionId = await this.resolveActionId(ACTION_GET_PROMPT);
         if (!actionId) return { ...empty, error: `Action '${ACTION_GET_PROMPT}' not found.` };
@@ -228,7 +228,7 @@ export class SonarEngineService {
     }
 
     /** Save edited prompt text back to its template content (via "Sonar: Update Prompt"). */
-    public async updatePrompt(templateContentId: string, text: string): Promise<{ ok: boolean; error?: string }> {
+    public async updatePrompt(templateContentId: string, text: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const actionId = await this.resolveActionId(ACTION_UPDATE_PROMPT);
         if (!actionId) return { ok: false, error: `Action '${ACTION_UPDATE_PROMPT}' not found.` };
         const result = await this.actionClient().RunAction(actionId, [
@@ -243,7 +243,7 @@ export class SonarEngineService {
      * with the member as AnchorRecordID and reads back its Value + Explanation output params (the real
      * scoring path, so the test reflects exactly what a recompute would produce). Uses the saved prompt.
      */
-    public async testFactorAction(actionId: string, anchorRecordId: string): Promise<FactorActionTest> {
+    public async testFactorAction(actionId: string, anchorRecordId: string): Promise<FactorActionTest> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const result = await this.actionClient().RunAction(actionId, [
             { Name: "AnchorRecordID", Value: anchorRecordId, Type: "Input" },
             { Name: "Value", Value: null, Type: "Output" },

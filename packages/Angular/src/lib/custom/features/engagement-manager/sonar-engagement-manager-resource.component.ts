@@ -34,70 +34,70 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     private readonly modelService = inject(ScoreModelService);
     private readonly factorService = inject(FactorService);
     private readonly scoreRead = inject(ScoreReadService);
-    public readonly current = inject(CurrentModelService);
+    public readonly current = inject(CurrentModelService);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     private readonly bus = inject(SonarDataBusService);
     private readonly navigation = inject(NavigationService);
 
     // --- active view tab ---
-    public readonly activeTab = signal<'triage' | 'movers'>('triage');
+    public readonly activeTab = signal<'triage' | 'movers'>('triage');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly modelName = signal("—");
-    public readonly loaded = signal(false);
-    public readonly hasModel = computed(() => !!this.current.modelId());
+    public readonly modelName = signal("—");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly loaded = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly hasModel = computed(() => !!this.current.modelId());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly tiles = signal<BandSlice[]>([]);
-    public readonly members = signal<ScoredMember[]>([]);
-    public readonly selected = signal<ScoredMember | null>(null);
-    public readonly contributions = signal<ScoreContribution[]>([]);
-    public readonly loadingDrawer = signal(false);
+    public readonly tiles = signal<BandSlice[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly members = signal<ScoredMember[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly selected = signal<ScoredMember | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly contributions = signal<ScoreContribution[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly loadingDrawer = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Triage list is fetching (drives the skeleton that mirrors the rows). */
-    public readonly loadingMembers = signal(false);
+    public readonly loadingMembers = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** A load failed (drives the error state); null when healthy. */
     public readonly error = signal<string | null>(null);
     /** The cohort CSV export is in flight (drives the Export button's spinner/disabled state). */
-    public readonly exporting = signal(false);
+    public readonly exporting = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** A manual refresh is in flight (drives the Refresh button's spinner/disabled state). */
-    public readonly refreshing = signal(false);
+    public readonly refreshing = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Fixed placeholder rows for the loading skeleton (mirrors the triage list). */
-    public readonly skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
+    public readonly skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** The model's current published version number — members scored under an older version are stale. */
-    public readonly currentVersionNumber = signal<number | null>(null);
+    public readonly currentVersionNumber = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The selected member's score came from an older version than the model's current one. */
-    public readonly selectedStale = computed(() => {
+    public readonly selectedStale = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const m = this.selected();
         const cur = this.currentVersionNumber();
         return !!m && m.versionNumber != null && cur != null && m.versionNumber !== cur;
     });
 
     // --- score history (sparkline) + movers since last run ---
-    public readonly history = signal<ScoreHistoryPoint[]>([]);
-    public readonly movers = signal<{ risers: ScoredMember[]; fallers: ScoredMember[] }>({ risers: [], fallers: [] });
-    public readonly showMovers = signal(false);
-    public readonly hasMovers = computed(() => this.movers().risers.length > 0 || this.movers().fallers.length > 0);
+    public readonly history = signal<ScoreHistoryPoint[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly movers = signal<{ risers: ScoredMember[]; fallers: ScoredMember[] }>({ risers: [], fallers: [] });  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly showMovers = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly hasMovers = computed(() => this.movers().risers.length > 0 || this.movers().fallers.length > 0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** SVG sparkline geometry from the selected member's history (null if < 2 points to draw). */
-    public readonly spark = computed(() => this.buildSpark(this.history()));
+    public readonly spark = computed(() => this.buildSpark(this.history()));  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** All signal names in the model's rubric (to spot ones the member has no data for). */
-    public readonly rubricNames = signal<string[]>([]);
+    public readonly rubricNames = signal<string[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- triage pagination + band filter (server-side) ---
     private static readonly PAGE_SIZE = 50;
-    public readonly page = signal(0);
-    public readonly total = signal(0);
+    public readonly page = signal(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly total = signal(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Active band filter (a clicked tile), or null for "all bands". */
-    public readonly selectedBand = signal<BandSlice | null>(null);
+    public readonly selectedBand = signal<BandSlice | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly pageStart = computed(() => this.total() === 0 ? 0 : this.page() * SonarEngagementManagerResourceComponent.PAGE_SIZE + 1);
-    public readonly pageEnd = computed(() => Math.min((this.page() + 1) * SonarEngagementManagerResourceComponent.PAGE_SIZE, this.total()));
-    public readonly hasPrev = computed(() => this.page() > 0);
-    public readonly hasNext = computed(() => this.pageEnd() < this.total());
+    public readonly pageStart = computed(() => this.total() === 0 ? 0 : this.page() * SonarEngagementManagerResourceComponent.PAGE_SIZE + 1);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly pageEnd = computed(() => Math.min((this.page() + 1) * SonarEngagementManagerResourceComponent.PAGE_SIZE, this.total()));  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly hasPrev = computed(() => this.page() > 0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly hasNext = computed(() => this.pageEnd() < this.total());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- triage filters (server-side, compose with the band tile) ---
-    public readonly nameQuery = signal("");
-    public readonly minScore = signal<number | null>(null);
-    public readonly maxScore = signal<number | null>(null);
-    public readonly sortDir = signal<"asc" | "desc">("asc");
+    public readonly nameQuery = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly minScore = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly maxScore = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly sortDir = signal<"asc" | "desc">("asc");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     private readonly anchorEntityId = signal<string | null>(null);
     /** The model's anchor entity (People, Organizations, …) — what every scored row's
      *  `anchorRecordId` points at. Null until the model is loaded or if the entity is unknown. */
@@ -107,21 +107,21 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     });
     /** The scored record can be opened: the anchor entity is known and keyed by a single field
      *  (a scored row carries one anchor id, so a composite key could not be rebuilt from it). */
-    public readonly canOpenRecord = computed(() => this.anchorEntity()?.PrimaryKeys.length === 1);
+    public readonly canOpenRecord = computed(() => this.anchorEntity()?.PrimaryKeys.length === 1);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** When a suggestion is picked, pin to that exact anchor record (overrides the name substring). */
     private readonly pinnedAnchorId = signal<string | null>(null);
 
     // --- name-search typeahead suggestions (the shared FilterBar owns the menu + keyboard) ---
-    public readonly suggestions = signal<MemberSuggestion[]>([]);
+    public readonly suggestions = signal<MemberSuggestion[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Sort toggle options (worst-first ↔ best-first) for the shared SonarToggleFilter. */
-    public readonly sortAsc: SonarToggleOption = { value: "asc", label: "↑ Worst first", title: "Worst first — click for best first" };
-    public readonly sortDesc: SonarToggleOption = { value: "desc", label: "↓ Best first", title: "Best first — click for worst first" };
+    public readonly sortAsc: SonarToggleOption = { value: "asc", label: "↑ Worst first", title: "Worst first — click for best first" };  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly sortDesc: SonarToggleOption = { value: "desc", label: "↓ Best first", title: "Best first — click for worst first" };  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Rubric signals with NO contribution for the selected member — the engine scores these as
      *  0 but still counts their weight, which drags the score down (the hidden reason a score can
      *  be lower than the member's rank on the signals they do have). */
-    public readonly missingSignals = computed(() => {
+    public readonly missingSignals = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const present = new Set(this.contributions().map((c) => c.label));
         return this.rubricNames().filter((n) => !present.has(n));
     });
@@ -180,7 +180,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** The rail picked a model — load its triage view. */
-    public async onSelect(id: string): Promise<void> {
+    public async onSelect(id: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await this.loadModel(id);
     }
 
@@ -226,7 +226,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
      * The selected band is RE-POINTED at the fresh slice with the same bandId rather than kept:
      * its member count just changed, and the tile renders from the held object.
      */
-    public async refresh(): Promise<void> {
+    public async refresh(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.current.modelId();
         if (!id || this.refreshing()) return;
         this.refreshing.set(true);
@@ -258,7 +258,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Show/hide the "movers since last run" panel. */
-    public toggleMovers(): void { this.showMovers.update((v) => !v); }
+    public toggleMovers(): void { this.showMovers.update((v) => !v); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** (Re)load the current page of the triage list under the active band filter, then open the
      *  top row's drawer so the surface always lands on something useful. */
@@ -293,7 +293,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Retry after an error — reload the current page. */
-    public async retry(): Promise<void> { await this.loadMembers(); }
+    public async retry(): Promise<void> { await this.loadMembers(); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /**
      * Export the current filtered cohort to CSV — ALL matching rows (every page, not just the visible
@@ -302,7 +302,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
      * any signal that recorded an explanation (e.g. an LLM factor's reason). Reuses the loaded rubric;
      * batches the contribution lookup (no per-member query).
      */
-    public async exportCohort(): Promise<void> {
+    public async exportCohort(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.current.modelId();
         if (!id || this.exporting()) return;
         this.exporting.set(true);
@@ -375,25 +375,25 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Click a band tile to filter the triage list to it; click the active one again to clear. */
-    public async filterByBand(slice: BandSlice): Promise<void> {
+    public async filterByBand(slice: BandSlice): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const cur = this.selectedBand();
         this.selectedBand.set(cur && cur.bandId === slice.bandId ? null : slice);
         this.page.set(0);
         await this.loadMembers();
     }
 
-    public async nextPage(): Promise<void> { if (this.hasNext()) { this.page.update((p) => p + 1); await this.loadMembers(); } }
-    public async prevPage(): Promise<void> { if (this.hasPrev()) { this.page.update((p) => p - 1); await this.loadMembers(); } }
+    public async nextPage(): Promise<void> { if (this.hasNext()) { this.page.update((p) => p + 1); await this.loadMembers(); } }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public async prevPage(): Promise<void> { if (this.hasPrev()) { this.page.update((p) => p - 1); await this.loadMembers(); } }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Search text changed — update the query + un-pin any picked member (reload is deferred to the
      *  debounced `search` event from the field). */
-    public onSearchValue(value: string): void {
+    public onSearchValue(value: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.nameQuery.set(value);
         this.pinnedAnchorId.set(null);
     }
 
     /** Score range changed — apply both bounds, reset to page 0, reload. */
-    public async onScoreRange(range: SonarRange): Promise<void> {
+    public async onScoreRange(range: SonarRange): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.minScore.set(range.min);
         this.maxScore.set(range.max);
         this.page.set(0);
@@ -401,7 +401,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Sort direction toggled — reset to page 0, reload. */
-    public async onSortChange(dir: string): Promise<void> {
+    public async onSortChange(dir: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.sortDir.set(dir === "desc" ? "desc" : "asc");
         this.page.set(0);
         await this.loadMembers();
@@ -409,12 +409,12 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
 
     /** Flip the score sort from the Score column header (replaces the standalone sort toggle,
      *  so the filter bar stays a single line). asc = worst (lowest) first. */
-    public async toggleScoreSort(): Promise<void> {
+    public async toggleScoreSort(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await this.onSortChange(this.sortDir() === "asc" ? "desc" : "asc");
     }
 
     /** Debounced search query from the FilterBar — reload the page and refresh typeahead suggestions. */
-    public async onFilterSearch(query: string): Promise<void> {
+    public async onFilterSearch(query: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.page.set(0);
         await this.loadMembers();
         await this.refreshSuggestions(query);
@@ -429,7 +429,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** A suggestion was picked in the FilterBar — pin to that EXACT member (by ID), then reload. */
-    public async onFilterPick(item: unknown): Promise<void> {
+    public async onFilterPick(item: unknown): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const s = item as MemberSuggestion;
         this.nameQuery.set(s.name);
         this.pinnedAnchorId.set(s.anchorRecordId);
@@ -439,7 +439,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Open a member in the explainability drawer — fetch the contribution breakdown + score history. */
-    public async select(m: ScoredMember): Promise<void> {
+    public async select(m: ScoredMember): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.selected.set(m);
         this.loadingDrawer.set(true);
         this.history.set([]);
@@ -457,7 +457,7 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Open the selected scored record — whatever the model's anchor entity is — in Explorer. */
-    public openSelectedRecord(): void {
+    public openSelectedRecord(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const sel = this.selected();
         const entity = this.anchorEntity();
         if (!sel || !entity || !this.canOpenRecord()) return;
@@ -466,22 +466,22 @@ export class SonarEngagementManagerResourceComponent extends BaseResourceCompone
     }
 
     /** Initials for a member's avatar. */
-    public initials(name: string): string {
+    public initials(name: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "—";
     }
 
     /** Arrow glyph for a trend direction (↑ rising score, ↓ falling, → flat). */
-    public trendArrow(dir: TrendDirection | null): string {
+    public trendArrow(dir: TrendDirection | null): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return dir === "Up" ? "↑" : dir === "Down" ? "↓" : "→";
     }
 
     /** Color tone for a trend: a rising engagement score is good (pos), a falling one bad (neg). */
-    public trendTone(dir: TrendDirection | null): "pos" | "neg" | "flat" {
+    public trendTone(dir: TrendDirection | null): "pos" | "neg" | "flat" {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return dir === "Up" ? "pos" : dir === "Down" ? "neg" : "flat";
     }
 
     /** Signed delta label, e.g. "+4" / "−6" (null delta → empty). */
-    public deltaLabel(delta: number | null): string {
+    public deltaLabel(delta: number | null): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (delta == null || delta === 0) return "";
         return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
     }

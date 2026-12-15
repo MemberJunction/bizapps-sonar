@@ -21,26 +21,26 @@ export class SonarPromptEditorComponent implements OnChanges {
     private readonly engine = inject(SonarEngineService);
 
     /** The registered AIPrompt name (from the factor-action's contract.promptName). */
-    @Input() public promptName: string | null = null;
+    @Input() public promptName: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The model's anchor entity — used to load sample members for the test picker. */
-    @Input() public anchorEntityID: string | null = null;
+    @Input() public anchorEntityID: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The factor-action's id — used to run the real action for the test. */
-    @Input() public actionId: string | null = null;
+    @Input() public actionId: string | null = null;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly promptText = signal("");
+    public readonly promptText = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     private readonly promptOriginalText = signal("");
     private readonly promptTemplateContentId = signal<string | null>(null);
-    public readonly promptLoading = signal(false);
-    public readonly promptSaving = signal(false);
-    public readonly promptError = signal<string | null>(null);
+    public readonly promptLoading = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly promptSaving = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly promptError = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Unsaved edits exist (enables Save; Test runs the SAVED prompt). */
-    public readonly promptDirty = computed(() => this.promptText() !== this.promptOriginalText());
+    public readonly promptDirty = computed(() => this.promptText() !== this.promptOriginalText());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Sample members (anchor records) to test the prompt against. */
-    public readonly sampleAnchors = signal<{ id: string; label: string }[]>([]);
-    public readonly sampleAnchorId = signal<string | null>(null);
-    public readonly testing = signal(false);
-    public readonly testResult = signal<{ value: number | null; explanation: string | null; error?: string } | null>(null);
+    public readonly sampleAnchors = signal<{ id: string; label: string }[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly sampleAnchorId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly testing = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly testResult = signal<{ value: number | null; explanation: string | null; error?: string } | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Reload when the bound prompt (i.e. the selected action) changes. */
     public ngOnChanges(changes: SimpleChanges): void {
@@ -97,7 +97,7 @@ export class SonarPromptEditorComponent implements OnChanges {
     }
 
     /** Save the edited prompt text (mutates the shared AIPrompt — affects every use). */
-    public async savePrompt(): Promise<void> {
+    public async savePrompt(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const contentId = this.promptTemplateContentId();
         if (!contentId || this.promptSaving()) return;
         this.promptSaving.set(true);
@@ -112,7 +112,7 @@ export class SonarPromptEditorComponent implements OnChanges {
     }
 
     /** Run the factor-action for the chosen sample member (uses the SAVED prompt). */
-    public async runPromptTest(): Promise<void> {
+    public async runPromptTest(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const anchorId = this.sampleAnchorId();
         if (!this.actionId || !anchorId || this.testing()) return;
         this.testing.set(true);

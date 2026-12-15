@@ -1,7 +1,7 @@
 import type { FactorResult } from "../contracts/IFactorEvaluator";
 
 /** One band of a model's rubric — a labelled score range, e.g. 40–70 "Neutral". */
-export interface ScoreBandDef {
+export interface ScoreBandDef {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     bandId: string;
     label: string;
     minScore: number;
@@ -9,7 +9,7 @@ export interface ScoreBandDef {
 }
 
 /** Resolved combine config for a model (the orchestrator derives this from the ScoreModel + its bands). */
-export interface ScoringSpec {
+export interface ScoringSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Low end of the final score scale (ScoreModel.ScoreScaleMin, e.g. 0). */
     scaleMin: number;
     /** High end of the final score scale (ScoreModel.ScoreScaleMax, e.g. 100). */
@@ -24,7 +24,7 @@ export interface ScoringSpec {
 export type EffectiveMissingDataPolicy = "Zero" | "NeutralMidpoint" | "Exclude";
 
 /** One factor's rubric binding plus its normalized results across the population. */
-export interface WeightedFactor {
+export interface WeightedFactor {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     factorId: string;
     /** The ModelFactor (rubric binding) row — persisted on each contribution. */
     modelFactorId: string;
@@ -40,7 +40,7 @@ export interface WeightedFactor {
 }
 
 /** The itemized math behind one factor's part of a score (powers explainability + persistence). */
-export interface FactorContribution {
+export interface FactorContribution {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     factorId: string;
     modelFactorId: string;
     weight: number;
@@ -58,7 +58,7 @@ export interface FactorContribution {
 }
 
 /** The combined score for one anchor. */
-export interface ScoreResult {
+export interface ScoreResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     rawScore: number;
     normalizedScore: number;
     bandId: string | null;
@@ -80,7 +80,7 @@ export interface ScoreResult {
 export class ScoringEngine {
     /** Score every anchor in `population` — not just those with data — so fully-missing anchors
      *  still surface (e.g. at the floor under the Zero policy) instead of silently vanishing. */
-    public score(
+    public score(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         spec: ScoringSpec,
         factors: WeightedFactor[],
         population: Iterable<string>,

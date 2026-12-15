@@ -24,7 +24,7 @@ export type NormalizationMethod =
     | "Lookup";
 
 /** Logistic (sigmoid) params: `fraction = 1 / (1 + e^(−steepness·(x − midpoint)))`. */
-export interface LogisticParams {
+export interface LogisticParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     method: "Logistic";
     /** Raw value that maps to the 0.5 midpoint of the curve. */
     midpoint: number;
@@ -33,7 +33,7 @@ export interface LogisticParams {
 }
 
 /** One step of a Banded mapping. */
-export interface BandedEntry {
+export interface BandedEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Inclusive upper bound of this band; `null` = open-ended top band (catch-all). */
     max: number | null;
     /** The 0..1 fraction assigned to raw values that fall in this band. */
@@ -41,20 +41,20 @@ export interface BandedEntry {
 }
 
 /** Banded params: bucket the raw value, emit the bucket's fraction. */
-export interface BandedParams {
+export interface BandedParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     method: "Banded";
     bands: BandedEntry[];
 }
 
 /** One exact-match row of a Lookup table. */
-export interface LookupEntry {
+export interface LookupEntry {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     value: number;
     /** The 0..1 fraction emitted when the raw value equals `value`. */
     output: number;
 }
 
 /** Lookup params: exact-match table with a fallback for unmatched values. */
-export interface LookupParams {
+export interface LookupParams {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     method: "Lookup";
     entries: LookupEntry[];
     /** 0..1 fraction for raw values absent from the table. */
@@ -69,7 +69,7 @@ export type NormalizationParams = LogisticParams | BandedParams | LookupParams;
  * row's NormalizationMethod / params / OutputMin / OutputMax / HigherIsBetter). `params` is
  * required for the parameterized methods and absent for the population/pure ones.
  */
-export interface NormalizationSpec {
+export interface NormalizationSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     method: NormalizationMethod;
     /** Low end of the normalized output range (e.g. 0). */
     outputMin: number;
@@ -82,7 +82,7 @@ export interface NormalizationSpec {
 }
 
 /** One normalization method. `withData` is pre-filtered to results with a non-null rawValue. */
-export interface INormalizationStrategy {
+export interface INormalizationStrategy {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     apply(spec: NormalizationSpec, withData: FactorResult[]): void;
 }
 
@@ -93,7 +93,7 @@ const NO_SPREAD_FRACTION = 0.5;
 const Z_CLAMP = 3;
 
 /** Apply direction (HigherIsBetter), then scale a 0..1 fraction into [outputMin, outputMax]. */
-export function toOutputRange(spec: NormalizationSpec, fraction: number): number {
+export function toOutputRange(spec: NormalizationSpec, fraction: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const directed = spec.higherIsBetter ? fraction : 1 - fraction;
     return spec.outputMin + directed * (spec.outputMax - spec.outputMin);
 }
@@ -273,7 +273,7 @@ class LookupStrategy implements INormalizationStrategy {
 }
 
 /** Build the method → strategy registry the engine dispatches through. */
-export function createNormalizationRegistry(): Map<
+export function createNormalizationRegistry(): Map<  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     NormalizationMethod,
     INormalizationStrategy
 > {
@@ -293,7 +293,7 @@ export function createNormalizationRegistry(): Map<
  * undefined for the pure methods (which take no params). Throws a clear error on missing or
  * malformed config rather than letting a bad shape mis-score silently. Pure + unit-testable.
  */
-export function parseNormalizationParams(
+export function parseNormalizationParams(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     method: NormalizationMethod,
     json: string | null,
 ): NormalizationParams | undefined {
@@ -339,7 +339,7 @@ export interface NormalizationFactorConfig {
  * UI share, so all seven methods are reachable through one path — and `parseNormalizationParams` fails
  * loud here on missing/malformed config rather than letting a bad factor mis-score. Pure + unit-testable.
  */
-export function resolveNormalizationSpec(factor: NormalizationFactorConfig): NormalizationSpec {
+export function resolveNormalizationSpec(factor: NormalizationFactorConfig): NormalizationSpec {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const method = factor.NormalizationMethod ?? "None";
     return {
         method,

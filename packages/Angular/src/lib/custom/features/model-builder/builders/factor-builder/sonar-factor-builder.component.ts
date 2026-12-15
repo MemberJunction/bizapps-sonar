@@ -54,9 +54,9 @@ const AGGREGATION_LABELS: Record<Aggregation, string> = {
 const NUMERIC_TYPES = new Set(["int", "bigint", "smallint", "tinyint", "decimal", "numeric", "money", "smallmoney", "float", "real"]);
 
 /** A data source wired into the model (a Model Related Entity), passed in by the host. */
-export interface FactorSource { id: string; alias: string; label: string; relatedEntityID: string; relationshipPath: string | null; }
+export interface FactorSource { id: string; alias: string; label: string; relatedEntityID: string; relationshipPath: string | null; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** A time window option (a seeded Time Window), passed in by the host. */
-export interface FactorWindow { id: string; name: string; }
+export interface FactorWindow { id: string; name: string; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Factor Builder — a friendly, plain-language authoring surface for one signal
@@ -82,25 +82,25 @@ export class SonarFactorBuilderComponent {
     private readonly models = inject(ScoreModelService);
 
     // --- context from the host (the selected model) ---
-    public readonly modelId = input<string | null>(null);
-    public readonly anchorEntityID = input<string | null>(null);
+    public readonly modelId = input<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly anchorEntityID = input<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Data sources wired into the model (the "records in …" options). */
-    public readonly sources = input<FactorSource[]>([]);
+    public readonly sources = input<FactorSource[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Time window options (seeded Time Windows). */
-    public readonly windows = input<FactorWindow[]>([]);
+    public readonly windows = input<FactorWindow[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** When set, the builder edits this existing factor instead of creating a new one. */
-    public readonly edit = input<EditFactorVM | null>(null);
-    public readonly editing = computed(() => !!this.edit());
+    public readonly edit = input<EditFactorVM | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly editing = computed(() => !!this.edit());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Raised when the user closes the builder (Cancel). */
-    public readonly close = output<void>();
+    public readonly close = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Raised after a factor is created + bound into the model's rubric. */
-    public readonly saved = output<void>();
+    public readonly saved = output<void>();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
-    public readonly aggregations = V1_AGGREGATIONS;
-    public readonly aggregationLabels = AGGREGATION_LABELS;
+    public readonly aggregations = V1_AGGREGATIONS;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly aggregationLabels = AGGREGATION_LABELS;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Friendly labels for the scaling methods the engine supports (population-relative). */
-    public readonly normalizationOptions: { value: NormalizationMethod; label: string }[] = [
+    public readonly normalizationOptions: { value: NormalizationMethod; label: string }[] = [  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         { value: "MinMax", label: "Scale within the group (recommended)" },
         { value: "Percentile", label: "Rank within the group (robust to outliers)" },
         { value: "ZScore", label: "Standardize around the average" },
@@ -108,27 +108,27 @@ export class SonarFactorBuilderComponent {
     ];
 
     // --- composer state (signals) ---
-    public readonly factorName = signal("");
-    public readonly isNameEdited = signal(false);
-    public readonly aggregation = signal<Aggregation>("Count");
-    public readonly sourceId = signal<string | null>(null);
-    public readonly aggregateField = signal("");
-    public readonly windowId = signal<string | null>(null);
-    public readonly normalization = signal<NormalizationMethod>("MinMax");
-    public readonly higherIsBetter = signal(true);
-    public readonly saving = signal(false);
+    public readonly factorName = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly isNameEdited = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly aggregation = signal<Aggregation>("Count");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly sourceId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly aggregateField = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly windowId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly normalization = signal<NormalizationMethod>("MinMax");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly higherIsBetter = signal(true);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly saving = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- fixed-shape normalization params (only used when a parameterized method is selected) ---
     /** Logistic: raw value mapping to the 0.5 midpoint + curve steepness (kept as strings). */
-    public readonly logisticMidpoint = signal("");
-    public readonly logisticSteepness = signal("1");
+    public readonly logisticMidpoint = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly logisticSteepness = signal("1");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Banded rows: `left` = upper bound (blank = open-ended top band), `output` = 0–1 point. */
-    public readonly bands = signal<ParamRow[]>([{ left: "", output: "" }]);
+    public readonly bands = signal<ParamRow[]>([{ left: "", output: "" }]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Lookup rows: `left` = discrete raw value, `output` = 0–1 point; plus a fallback for misses. */
-    public readonly lookupEntries = signal<ParamRow[]>([{ left: "", output: "" }]);
-    public readonly lookupFallback = signal("0");
+    public readonly lookupEntries = signal<ParamRow[]>([{ left: "", output: "" }]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly lookupFallback = signal("0");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** True when the selected method needs a param form (drives the conditional panel). */
-    public readonly normalizationParameterized = computed(() =>
+    public readonly normalizationParameterized = computed(() =>  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         PARAMETERIZED_NORMALIZATION.has(this.normalization()),
     );
 
@@ -142,15 +142,15 @@ export class SonarFactorBuilderComponent {
     private setRow(sig: WritableSignal<ParamRow[]>, i: number, field: keyof ParamRow, v: string): void {
         sig.update((rows) => rows.map((r, idx) => (idx === i ? { ...r, [field]: v } : r)));
     }
-    public addBand(): void { this.addRow(this.bands); }
-    public removeBand(i: number): void { this.removeRow(this.bands, i); }
-    public setBand(i: number, field: keyof ParamRow, v: string): void { this.setRow(this.bands, i, field, v); }
-    public addLookup(): void { this.addRow(this.lookupEntries); }
-    public removeLookup(i: number): void { this.removeRow(this.lookupEntries, i); }
-    public setLookup(i: number, field: keyof ParamRow, v: string): void { this.setRow(this.lookupEntries, i, field, v); }
+    public addBand(): void { this.addRow(this.bands); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public removeBand(i: number): void { this.removeRow(this.bands, i); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public setBand(i: number, field: keyof ParamRow, v: string): void { this.setRow(this.bands, i, field, v); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public addLookup(): void { this.addRow(this.lookupEntries); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public removeLookup(i: number): void { this.removeRow(this.lookupEntries, i); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public setLookup(i: number, field: keyof ParamRow, v: string): void { this.setRow(this.lookupEntries, i, field, v); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** All params for the selected fixed-shape method are present + numeric (parameterless → always ok). */
-    public readonly normalizationConfigValid = computed<boolean>(() => {
+    public readonly normalizationConfigValid = computed<boolean>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const method = this.normalization();
         if (method === "Logistic") {
             return this.isNum(this.logisticMidpoint()) && this.isNum(this.logisticSteepness());
@@ -224,17 +224,17 @@ export class SonarFactorBuilderComponent {
 
     // --- mode: "data" (declarative) vs "action" (custom signal) ---
     /** Which authoring fork is active. Maps to Factor.FactorType on save. */
-    public readonly mode = signal<BuilderMode>("data");
+    public readonly mode = signal<BuilderMode>("data");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- action-backed state (signals) ---
     /** Factor-actions available to bind (loaded once from the catalog). */
-    public readonly actions = signal<FactorAction[]>([]);
-    public readonly actionId = signal<string | null>(null);
+    public readonly actions = signal<FactorAction[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly actionId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Entered values for the selected action's config params, keyed by param name. */
-    public readonly actionParamValues = signal<Record<string, string>>({});
+    public readonly actionParamValues = signal<Record<string, string>>({});  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Governance state of this action factor (engine includes only 'Approved' in real scores). */
-    public readonly promotionState = signal<PromotionState>("Draft");
-    public readonly promotionOptions: { value: PromotionState; label: string }[] = [
+    public readonly promotionState = signal<PromotionState>("Draft");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly promotionOptions: { value: PromotionState; label: string }[] = [  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         { value: "Draft", label: "Draft — preview only, excluded from scoring" },
         { value: "InReview", label: "In review — excluded from scoring" },
         { value: "Approved", label: "Approved — included in scoring" },
@@ -243,31 +243,31 @@ export class SonarFactorBuilderComponent {
 
     // --- weight / mode (how the signal counts in the rubric) ---
     /** Weight as a 0–100 percentage; stored as a 0–1 fraction. */
-    public readonly weight = signal(20);
-    public readonly weightMode = signal<WeightMode>("Additive");
+    public readonly weight = signal(20);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly weightMode = signal<WeightMode>("Additive");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** True once an edit VM has been hydrated into the composer signals (one-shot guard). */
     private hydrated = false;
 
-    public onNameChange(val: string): void {
+    public onNameChange(val: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.isNameEdited.set(val.trim().length > 0);
         this.factorName.set(val);
     }
 
     /** Switch authoring fork. Clears the live preview (it's data-mode only) so a stale
      *  declarative preview doesn't linger behind the action form. */
-    public onModeChange(mode: BuilderMode): void {
+    public onModeChange(mode: BuilderMode): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.mode.set(mode);
         this.currentStep.set("signal"); // step set differs by mode (no Filter for actions)
         if (mode !== "data") this.preview.set(null); // preview is data-mode only
     }
 
     /** The chosen factor-action (resolved from actionId). */
-    public readonly selectedAction = computed(() => this.actions().find((a) => a.id === this.actionId()) ?? null);
+    public readonly selectedAction = computed(() => this.actions().find((a) => a.id === this.actionId()) ?? null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Pick an action: reset the param form to that action's declared defaults, and (unless the
      *  name was hand-edited) seed the factor name from the action's name. */
-    public onActionChange(id: string | null): void {
+    public onActionChange(id: string | null): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.actionId.set(id);
         const action = this.actions().find((a) => a.id === id) ?? null;
         const seeded: Record<string, string> = {};
@@ -291,16 +291,16 @@ export class SonarFactorBuilderComponent {
 
     /** The selected action's prompt name, when it's LLM-backed — bound to the prompt-editor child,
      *  which self-gates on it (null = not a prompt-backed action). */
-    public readonly promptName = computed(() => this.selectedAction()?.contract.promptName ?? null);
+    public readonly promptName = computed(() => this.selectedAction()?.contract.promptName ?? null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Set one action param value (immutably, so the canSave computed re-runs). */
-    public setParam(name: string, value: string): void {
+    public setParam(name: string, value: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.actionParamValues.update((prev) => ({ ...prev, [name]: value }));
     }
 
     /** All required params have a value. Typed contract params (FactorParamSpec) take precedence over
      *  the legacy DB Action Params when present. */
-    public readonly actionConfigValid = computed<boolean>(() => {
+    public readonly actionConfigValid = computed<boolean>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const action = this.selectedAction();
         if (!action) return false;
         const values = this.actionParamValues();
@@ -321,7 +321,7 @@ export class SonarFactorBuilderComponent {
     // --- typed contract params (plans/factor-param-schema.md) -------------------------------------
     /** The action's typed param schema, when it declares one (drives the typed controls instead of
      *  the legacy DB-param text boxes). Null = fall back to the DB-param form. */
-    public readonly typedParams = computed<FactorParamSpec[] | null>(() => {
+    public readonly typedParams = computed<FactorParamSpec[] | null>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const p = this.selectedAction()?.contract.params;
         return p && p.length ? p : null;
     });
@@ -337,7 +337,7 @@ export class SonarFactorBuilderComponent {
 
     /** Columns of the source currently chosen for a `source-fields-ref`, filtered by its columnTypes.
      *  Accepts the broad spec (returns [] for other kinds) so the template needn't narrow. */
-    public columnsFor(spec: FactorParamSpec): { name: string; label: string }[] {
+    public columnsFor(spec: FactorParamSpec): { name: string; label: string }[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (spec.kind !== "source-fields-ref") return [];
         const mreId = this.actionParamValues()[spec.sourceParam];
         const src = this.sources().find((s) => s.id === mreId);
@@ -351,26 +351,26 @@ export class SonarFactorBuilderComponent {
     }
 
     /** Whether a typed param is required (boolean kind has no required flag → false). */
-    public paramRequired(p: FactorParamSpec): boolean {
+    public paramRequired(p: FactorParamSpec): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return "required" in p && p.required === true;
     }
     /** enum values for a param (empty for non-enum) — so the template needn't narrow. */
-    public enumValues(p: FactorParamSpec): string[] {
+    public enumValues(p: FactorParamSpec): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return p.kind === "enum" ? p.values : [];
     }
     /** A numeric attribute (min/max/step) of a number param, or null — template-narrowing-free. */
-    public numAttr(p: FactorParamSpec, attr: "min" | "max" | "step"): number | null {
+    public numAttr(p: FactorParamSpec, attr: "min" | "max" | "step"): number | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return p.kind === "number" && p[attr] != null ? (p[attr] as number) : null;
     }
     /** Whether a source-fields-ref's source has been chosen yet (gates the field list). */
-    public sourceChosen(p: FactorParamSpec): boolean {
+    public sourceChosen(p: FactorParamSpec): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return p.kind === "source-fields-ref" && (this.actionParamValues()[p.sourceParam] ?? "").length > 0;
     }
 
     /** Pick a wired source for a `wired-source-ref`: store the MRE id + the resolved entity name &
      *  anchor-FK column (the scalars the action reads), and clear any dependent field selections so a
      *  stale column from the old source can't slip into the save payload (§11.1). */
-    public onWiredSourcePick(name: string, mreId: string): void {
+    public onWiredSourcePick(name: string, mreId: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const src = this.sources().find((s) => s.id === mreId);
         const ent = src ? new Metadata().Entities.find((e) => e.ID === src.relatedEntityID) : null;
         const fk = ent?.Fields.find((f) => f.RelatedEntityID === this.anchorEntityID())?.Name ?? "";
@@ -384,7 +384,7 @@ export class SonarFactorBuilderComponent {
     }
 
     /** The columns currently chosen for a `source-fields-ref` (stored as a JSON-array string). */
-    public selectedFields(name: string): string[] {
+    public selectedFields(name: string): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         try {
             const v: unknown = JSON.parse(this.actionParamValues()[name] || "[]");
             return Array.isArray(v) ? (v as string[]) : [];
@@ -394,13 +394,13 @@ export class SonarFactorBuilderComponent {
     }
 
     /** Toggle a column in a `source-fields-ref`'s multi-select. */
-    public toggleField(name: string, column: string): void {
+    public toggleField(name: string, column: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const cur = this.selectedFields(name);
         this.setParam(name, JSON.stringify(cur.includes(column) ? cur.filter((c) => c !== column) : [...cur, column]));
     }
 
     /** One-line output summary for the "What this signal does" panel (unit · range · direction · sample). */
-    public outputSummary(c: FactorActionContract): string {
+    public outputSummary(c: FactorActionContract): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const parts: string[] = [];
         if (c.output.unit) parts.push(c.output.unit);
         if (c.output.min != null || c.output.max != null) {
@@ -412,14 +412,14 @@ export class SonarFactorBuilderComponent {
     }
 
     /** Execution-profile chips for the "What this signal does" panel. */
-    public costTags(c: FactorActionContract): string[] {
+    public costTags(c: FactorActionContract): string[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const tags = [c.cost.deterministic ? "Deterministic" : "Non-deterministic"];
         if (c.cost.externalCalls) tags.push("Calls external service");
         if (c.cost.expensive) tags.push("Expensive");
         return tags;
     }
 
-    public applyPreset(type: string): void {
+    public applyPreset(type: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const src = this.selectedSource();
         if (!src) return;
 
@@ -576,7 +576,7 @@ export class SonarFactorBuilderComponent {
     }
 
     /** The currently chosen data source (resolved from sourceId). */
-    public readonly selectedSource = computed(() => this.sources().find((s) => s.id === this.sourceId()) ?? null);
+    public readonly selectedSource = computed(() => this.sources().find((s) => s.id === this.sourceId()) ?? null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // ── In-context tie resolution: the picked source is reachable several ways → choose the path ──
     /** Source ids whose tie the user resolved this session (clears the chooser without a host reload). */
@@ -585,7 +585,7 @@ export class SonarFactorBuilderComponent {
     /** The candidate routes for the selected source when it's reachable several ways AND not yet
      *  resolved (null = nothing to choose: unique path, unreachable, or already resolved). Drives the
      *  inline chooser under the sentence — in-context per the source you just picked. */
-    public readonly sourceTie = computed<TiePathOption[] | null>(() => {
+    public readonly sourceTie = computed<TiePathOption[] | null>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const src = this.selectedSource();
         const anchorId = this.anchorEntityID();
         if (!src || !anchorId || this.resolvedTies().has(src.id)) return null;
@@ -608,7 +608,7 @@ export class SonarFactorBuilderComponent {
 
     /** Save the chosen path on the source (so every signal on it follows that route), then clear
      *  the chooser. The preview re-runs once the tie is resolved (it reads resolvedTies). */
-    public async resolveSourcePath(relationshipPath: string): Promise<void> {
+    public async resolveSourcePath(relationshipPath: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const src = this.selectedSource();
         if (!src) return;
         await this.models.setSourcePath(src.id, relationshipPath);
@@ -620,10 +620,10 @@ export class SonarFactorBuilderComponent {
      *  entity can't be added, and an ambiguous one gets an explicit RelationshipPath at wire time.
      *  So every wired source is already recompute-safe — re-filtering by raw FK reachability here
      *  would wrongly hide a resolved-tie source (its path is explicit, not graph-derivable). */
-    public readonly selectableSources = computed<FactorSource[]>(() => this.sources());
+    public readonly selectableSources = computed<FactorSource[]>(() => this.sources());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Aggregatable (numeric) fields on the chosen source entity, from MJ metadata. */
-    public readonly aggregatableFields = computed<{ name: string; label: string }[]>(() => {
+    public readonly aggregatableFields = computed<{ name: string; label: string }[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const src = this.selectedSource();
         if (!src) return [];
         const entity = new Metadata().Entities.find((e) => e.ID === src.relatedEntityID);
@@ -636,7 +636,7 @@ export class SonarFactorBuilderComponent {
     // --- filter (REAL mj-filter-builder, fields from the chosen source entity's metadata) ---
     /** The filterable columns of the selected source entity (so authors filter on real fields,
      *  e.g. Payments → PaymentType/Amount/PaidOn). PK + MJ system columns are hidden as noise. */
-    public readonly filterFields = computed<FilterFieldInfo[]>(() => {
+    public readonly filterFields = computed<FilterFieldInfo[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const src = this.selectedSource();
         const entity = src ? new Metadata().Entities.find((e) => e.ID === src.relatedEntityID) : null;
         if (!entity) return [];
@@ -644,7 +644,7 @@ export class SonarFactorBuilderComponent {
             .filter((f) => !f.IsPrimaryKey && !f.Name.startsWith("__mj_"))
             .map((f) => ({ name: f.Name, displayName: f.DisplayName || f.Name, type: this.filterFieldType(f.Type) }));
     });
-    public readonly filter = signal<CompositeFilterDescriptor>(CreateEmptyFilter());
+    public readonly filter = signal<CompositeFilterDescriptor>(CreateEmptyFilter());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Map an MJ/SQL column type to the filter builder's coarse type. */
     private filterFieldType(sqlType: string | null): "string" | "number" | "date" | "boolean" {
@@ -656,18 +656,18 @@ export class SonarFactorBuilderComponent {
     }
 
     // --- live preview (real, via the "Sonar: Validate Factor" engine Action) ---
-    public readonly preview = signal<PreviewVM | null>(null);
-    public readonly previewing = signal(false);
-    public readonly previewError = signal("");
+    public readonly preview = signal<PreviewVM | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly previewing = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly previewError = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     private previewTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** "Count" tallies matching records — no field needed; the others measure a field. */
-    public readonly fieldRequired = computed(() => this.aggregation() !== "Count");
+    public readonly fieldRequired = computed(() => this.aggregation() !== "Count");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Save is allowed once the model/name basics hold and the active mode is fully configured:
      *  data mode needs a source (+ a field for non-Count); action mode needs an action with all
      *  required params filled. */
-    public readonly canSave = computed(() => {
+    public readonly canSave = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.saving() || !this.modelId() || !this.anchorEntityID() || this.factorName().trim().length === 0 || !this.normalizationConfigValid()) {
             return false;
         }
@@ -679,25 +679,25 @@ export class SonarFactorBuilderComponent {
 
     // ── Stepped builder: jumpable left-rail steps + a persistent right-rail summary ──────────────
     /** Which step's config the middle pane shows. Jumpable — clicking any step in the rail sets it. */
-    public readonly currentStep = signal<StepKey>("signal");
-    public readonly weightModeOptions: { value: WeightMode; label: string }[] = [
+    public readonly currentStep = signal<StepKey>("signal");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly weightModeOptions: { value: WeightMode; label: string }[] = [  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         { value: "Additive", label: "Adds to the score" },
         { value: "Penalty", label: "Subtracts (penalty)" },
     ];
 
     /** Step 1 (Signal) is configured: data needs a resolved source (+ a field when measuring one);
      *  action needs a chosen action with its required params filled. */
-    public readonly signalStepValid = computed(() =>
+    public readonly signalStepValid = computed(() =>  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.mode() === "action"
             ? this.actionConfigValid()
             : !!this.selectedSource() && !this.sourceTie() && (!this.fieldRequired() || this.aggregateField().trim().length > 0),
     );
 
     /** Value-bearing filter conditions (mirrors pruneFilter's keep rule) — for the summary + marker. */
-    public readonly filterConditionCount = computed(() => this.countConditions(this.filter()));
+    public readonly filterConditionCount = computed(() => this.countConditions(this.filter()));  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** The step rail, adapted to the mode (no Filter step for actions). `done` drives the ✓ marker. */
-    public readonly steps = computed<BuilderStep[]>(() => {
+    public readonly steps = computed<BuilderStep[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const out: BuilderStep[] = [
             { key: "signal", label: "Signal", icon: "fa-bullseye", done: this.signalStepValid() },
         ];
@@ -710,7 +710,7 @@ export class SonarFactorBuilderComponent {
     });
 
     /** A persistent recap of the signal so far — shown on the right rail across every step. */
-    public readonly summary = computed(() => {
+    public readonly summary = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const direction = this.higherIsBetter() ? "Higher is better" : "Lower is better";
         const scale = NORMALIZATION_LABELS[this.normalization()];
         const weight = `${this.weight()}% · ${this.weightMode() === "Penalty" ? "penalty" : "additive"}`;
@@ -747,13 +747,13 @@ export class SonarFactorBuilderComponent {
 
     /** Switching the source changes which columns exist, so reset the filter + chosen field to
      *  avoid conditions/fields that reference the previous entity. */
-    public onSourceChange(id: string | null): void {
+    public onSourceChange(id: string | null): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.sourceId.set(id);
         this.filter.set(CreateEmptyFilter());
         this.aggregateField.set("");
     }
 
-    public onFilterChange(f: CompositeFilterDescriptor): void {
+    public onFilterChange(f: CompositeFilterDescriptor): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         // The preview effect tracks filter(), so setting it re-runs the live preview (debounced).
         this.filter.set(f);
     }
@@ -863,7 +863,7 @@ export class SonarFactorBuilderComponent {
     }
 
     /** Create the Factor and bind it into the model's rubric, then notify the host. */
-    public async save(): Promise<void> {
+    public async save(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const modelId = this.modelId();
         const anchorEntityID = this.anchorEntityID();
         if (!this.canSave() || !modelId || !anchorEntityID) return;

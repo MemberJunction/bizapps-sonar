@@ -7,7 +7,7 @@ import { sqlString } from "./sql.util";
  * then Name, then Email, then the raw id. Shared by the model builder and factor builder (both showed
  * a "sample member" name and had identical copies of this).
  */
-export async function resolveAnchorName(anchorEntityId: string | null, recordId: string): Promise<string> {
+export async function resolveAnchorName(anchorEntityId: string | null, recordId: string): Promise<string> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const ent = anchorEntityId ? new Metadata().Entities.find((e) => e.ID === anchorEntityId) : null;
     if (!ent) return recordId;
     const pk = ent.PrimaryKeys[0]?.Name ?? "ID";

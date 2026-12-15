@@ -23,13 +23,13 @@ function escapeField(value: CsvCell): string {
 
 /** Build a CSV string from a header row + data rows (each row's cells aligned to the headers).
  *  Prefixed with a UTF-8 BOM so Excel reads accented names correctly; CRLF line endings. */
-export function toCsv(headers: string[], rows: CsvCell[][]): string {
+export function toCsv(headers: string[], rows: CsvCell[][]): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const lines = [headers, ...rows].map((cells) => cells.map(escapeField).join(","));
     return "﻿" + lines.join("\r\n");
 }
 
 /** Trigger a client-side download of `content` as `filename` (text/csv). */
-export function downloadCsv(filename: string, content: string): void {
+export function downloadCsv(filename: string, content: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

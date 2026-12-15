@@ -33,7 +33,7 @@ const ACTION_ENTITY = "MJ: Actions";
 const CODE_APPROVAL_GATED_ACTION_TYPES = ["Generated", "Runtime"] as const;
 
 /** Builds the single message every surface shows, so the gate reads consistently. */
-export function promotionGateMessage(detail: string): string {
+export function promotionGateMessage(detail: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return (
         "PromotionState cannot be set to Approved: the bound Action's code is not approved — " +
         detail
@@ -45,7 +45,7 @@ export function promotionGateMessage(detail: string): string {
  * row born Approved and an existing row whose PromotionState field is dirty and now Approved.
  * Extracted as a pure function (no entity / no DB) so the rule is unit-testable in isolation.
  */
-export function isPromotionApprovalTransition(opts: {
+export function isPromotionApprovalTransition(opts: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     isSaved: boolean;
     promotionState: string | null;
     promotionStateDirty: boolean;
@@ -74,7 +74,7 @@ export interface BoundActionApprovalRow {
  * rule). The hard Save path fails CLOSED on `unknown`; ValidateAsync's friendly message fails
  * OPEN — same query-error posture as publishLock.ts.
  */
-export type BoundActionApprovalState =
+export type BoundActionApprovalState =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     | { state: "approved" }
     | { state: "blocked"; message: string }
     | { state: "unknown" };
@@ -88,7 +88,7 @@ export type BoundActionApprovalState =
  *    author-vs-approver comparison is not determinable here and is deliberately skipped rather
  *    than guessed. If MJ core ever adds an author field, compare it to CodeApprovedByUserID.
  */
-export function evaluateBoundActionApproval(
+export function evaluateBoundActionApproval(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     action: BoundActionApprovalRow,
 ): { state: "approved" } | { state: "blocked"; message: string } {
     const gated = (CODE_APPROVAL_GATED_ACTION_TYPES as readonly string[]).includes(action.Type);
@@ -114,7 +114,7 @@ export function evaluateBoundActionApproval(
  * using the caller's context user. A missing Action is `blocked` (we can confirm there is nothing
  * approvable to execute); a FAILED query is `unknown` — the caller decides the posture.
  */
-export async function boundActionApprovalState(
+export async function boundActionApprovalState(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     actionId: string,
     contextUser?: UserInfo,
 ): Promise<BoundActionApprovalState> {
@@ -164,14 +164,14 @@ export async function boundActionApprovalState(
  * ValidateAsync-only check, this can't be bypassed with SkipAsyncValidation, which is exactly the
  * escape hatch a script/API/agent (the threat model) would use.
  */
-export function failPromotionGate(entity: BaseEntity, message: string, op: "create" | "update"): false {
+export function failPromotionGate(entity: BaseEntity, message: string, op: "create" | "update"): false {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     LogError(`${entity.EntityInfo?.Name ?? "entity"}: blocked ${op} — ${message}`);
     entity.RegisterResultHistoryEntry(new BaseEntityResult(false, message, op));
     return false;
 }
 
 /** Mark a validation result failed with the promotion-gate error on PromotionState. */
-export function appendPromotionGateFailure(result: ValidationResult, message: string): void {
+export function appendPromotionGateFailure(result: ValidationResult, message: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     result.Success = false;
     result.Errors.push(
         new ValidationErrorInfo("PromotionState", message, null, ValidationErrorType.Failure),

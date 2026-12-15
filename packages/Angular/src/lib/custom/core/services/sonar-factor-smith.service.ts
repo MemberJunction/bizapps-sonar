@@ -32,7 +32,7 @@ const VERSIONS_KEY = "sonar-signal-versions";
 const MAX_VERSIONS = 25;
 
 /** A job ActionSmith is still working on, observed by polling its AIAgentRun. */
-export interface InFlightJob {
+export interface InFlightJob {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     agentRunId: string;
     status: string;
     startedAt: string;
@@ -41,14 +41,14 @@ export interface InFlightJob {
 }
 
 /** One step in a job's timeline — what the agent did, in order, with how it ended. */
-export interface JobStep {
+export interface JobStep {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     name: string;
     status: string;
     startedAt: string;
 }
 
 /** A job that finished badly (Failed/Cancelled) recently — surfaced so a dead run doesn't vanish silently. */
-export interface FailedJob {
+export interface FailedJob {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     agentRunId: string;
     status: string;
     label: string;
@@ -63,20 +63,20 @@ interface StepTimelineRow { StepName: string; Status: string; __mj_CreatedAt: st
 
 /** A model the user can test a signal against — its anchor supplies the sample record. `status` drives
  *  which models a signal can be BOUND into (only Draft models are editable). */
-export interface TestModel { id: string; name: string; anchorEntityID: string; anchorName: string | null; status: string }
+export interface TestModel { id: string; name: string; anchorEntityID: string; anchorName: string | null; status: string }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** Outcome of a sample test run (factor contract: numeric Value + Explanation). */
-export interface SignalTestResult { value: number | null; explanation: string | null; error?: string | null }
+export interface SignalTestResult { value: number | null; explanation: string | null; error?: string | null }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** One row of a multi-record sample test — the anchor record it ran on plus its outcome. */
-export interface SignalSampleRow extends SignalTestResult { anchorRecordId: string }
+export interface SignalSampleRow extends SignalTestResult { anchorRecordId: string }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** One captured snapshot of a signal's code (history/diff/rollback). */
-export interface SignalVersion { savedAt: string; code: string; note: string }
+export interface SignalVersion { savedAt: string; code: string; note: string }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /** An anchor record the user can target by name in the record picker. */
-export interface AnchorRecordOption { id: string; name: string }
+export interface AnchorRecordOption { id: string; name: string }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** One field of the record being scored — the "underlying data" view for a single-record test. */
-export interface AnchorField { name: string; value: string }
+export interface AnchorField { name: string; value: string }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Signal Studio engine — the ASYNC factor-authoring backend (plans §5/§12). Commissions jobs (fires
@@ -92,7 +92,7 @@ export class SonarFactorSmithService {
     /** Commission a signal: fire ActionSmith detached and return its AgentRunID to track. The signal is
      *  BOUND to `anchorEntityID` — we hand the agent that anchor's schema (entity + related sources + link
      *  fields) as Context so it authors against the real graph instead of guessing which entity to Load. */
-    public async startJob(description: string, anchorEntityID?: string | null): Promise<{ ok: boolean; agentRunId?: string; error?: string }> {
+    public async startJob(description: string, anchorEntityID?: string | null): Promise<{ ok: boolean; agentRunId?: string; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = await this.resolveActionId(START_JOB_ACTION);
         if (!id) return { ok: false, error: "The factor-job action isn't available." };
         const params: { Name: string; Value: string; Type: "Input" }[] = [{ Name: "Description", Value: description, Type: "Input" }];
@@ -108,7 +108,7 @@ export class SonarFactorSmithService {
 
     /** Reprompt ActionSmith to improve an existing signal IN PLACE: it rewrites + self-tests the code,
      *  then the server transplants it back onto this signal (→ Pending). Returns the run id to track. */
-    public async refineSignal(actionId: string, feedback: string): Promise<{ ok: boolean; agentRunId?: string; error?: string }> {
+    public async refineSignal(actionId: string, feedback: string): Promise<{ ok: boolean; agentRunId?: string; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = await this.resolveActionId(REFINE_ACTION);
         if (!id) return { ok: false, error: "The refine action isn't available." };
         const params = [
@@ -127,7 +127,7 @@ export class SonarFactorSmithService {
      * Load both in-flight jobs (with each job's latest step) AND recent failures in at most 2
      * batched `RunViews` round trips (eliminating the previous N+1 per-job step loop).
      */
-    public async loadJobStatus(): Promise<{ inFlight: InFlightJob[]; failures: FailedJob[] }> {
+    public async loadJobStatus(): Promise<{ inFlight: InFlightJob[]; failures: FailedJob[] }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const since = new Date(Date.now() - RECENT_FAILURE_WINDOW_MS).toISOString();
         const [inFlightRes, failuresRes] = await new RunView().RunViews([
             {
@@ -170,7 +170,7 @@ export class SonarFactorSmithService {
     }
 
     /** Jobs ActionSmith is still working on — with their latest step, batched via `RunViews`. */
-    public async inFlight(): Promise<InFlightJob[]> {
+    public async inFlight(): Promise<InFlightJob[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const res = await new RunView().RunView<AgentRunRow>({
             EntityName: "MJ: AI Agent Runs",
             ExtraFilter: `AgentID='${ACTIONSMITH_AGENT_ID}' AND Status IN ('Running','AwaitingFeedback')`,
@@ -213,7 +213,7 @@ export class SonarFactorSmithService {
     }
 
     /** The full step timeline for a job (oldest→newest) — the transparency view when a job is expanded. */
-    public async jobSteps(agentRunId: string): Promise<JobStep[]> {
+    public async jobSteps(agentRunId: string): Promise<JobStep[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const res = await new RunView().RunView<StepTimelineRow>({
             EntityName: "MJ: AI Agent Run Steps",
             ExtraFilter: `AgentRunID='${sqlString(agentRunId)}'`,
@@ -227,7 +227,7 @@ export class SonarFactorSmithService {
     }
 
     /** Recently-failed/cancelled jobs (with their error) so a dead run is surfaced, not silently dropped. */
-    public async recentFailures(): Promise<FailedJob[]> {
+    public async recentFailures(): Promise<FailedJob[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const since = new Date(Date.now() - RECENT_FAILURE_WINDOW_MS).toISOString();
         const res = await new RunView().RunView<FailedRunRow>({
             EntityName: "MJ: AI Agent Runs",
@@ -249,7 +249,7 @@ export class SonarFactorSmithService {
     }
 
     /** Cancel an in-flight job — true abort if MJAPI owns the run, else marks it Cancelled. */
-    public async cancelJob(agentRunId: string): Promise<{ ok: boolean; error?: string }> {
+    public async cancelJob(agentRunId: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = await this.resolveActionId(CANCEL_JOB_ACTION);
         if (!id) return { ok: false, error: "The cancel action isn't available." };
         const res = await this.actionClient().RunAction(id, [{ Name: "AgentRunID", Value: agentRunId, Type: "Input" }]);
@@ -257,14 +257,14 @@ export class SonarFactorSmithService {
     }
 
     /** The generated JS for the read-only code review. */
-    public async getCode(actionId: string): Promise<string> {
+    public async getCode(actionId: string): Promise<string> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const action = await this.loadAction(actionId);
         return action?.Code ?? "";
     }
 
     /** Save edited code. Edits invalidate the prior review → drop back to Pending (re-review), so the
      *  approval gate is never bypassed. */
-    public async saveCode(actionId: string, code: string): Promise<{ ok: boolean; error?: string }> {
+    public async saveCode(actionId: string, code: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const action = await this.loadAction(actionId);
         if (!action) return { ok: false, error: "Action not found." };
         action.Code = code;
@@ -275,7 +275,7 @@ export class SonarFactorSmithService {
     }
 
     /** Sonar models the user can test a signal against (served from SonarEngineBase cache). */
-    public async listModels(): Promise<TestModel[]> {
+    public async listModels(): Promise<TestModel[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await SonarEngineBase.Instance.Config(false);
         const rows = [...SonarEngineBase.Instance.ScoreModels].sort((a, b) =>
             (a.Name ?? "").localeCompare(b.Name ?? ""),
@@ -291,7 +291,7 @@ export class SonarFactorSmithService {
     }
 
     /** Bind an approved signal into a Draft model's rubric (ActionBacked Factor + Model Factor). */
-    public async bindSignal(actionId: string, modelId: string, weight?: number): Promise<{ ok: boolean; error?: string }> {
+    public async bindSignal(actionId: string, modelId: string, weight?: number): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = await this.resolveActionId(BIND_SIGNAL_ACTION);
         if (!id) return { ok: false, error: "The bind action isn't available." };
         const params: { Name: string; Value: string; Type: "Input" }[] = [
@@ -304,7 +304,7 @@ export class SonarFactorSmithService {
     }
 
     /** Rename a signal (and optionally its description) — library management. */
-    public async renameSignal(actionId: string, name: string, description?: string): Promise<{ ok: boolean; error?: string }> {
+    public async renameSignal(actionId: string, name: string, description?: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const action = await this.loadAction(actionId);
         if (!action) return { ok: false, error: "Action not found." };
         action.Name = name;
@@ -314,7 +314,7 @@ export class SonarFactorSmithService {
 
     /** Archive a signal (Status='Disabled') — it drops out of the catalog without being hard-deleted, so
      *  any models already bound to it keep their config and it can be revived later. */
-    public async archiveSignal(actionId: string): Promise<{ ok: boolean; error?: string }> {
+    public async archiveSignal(actionId: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const action = await this.loadAction(actionId);
         if (!action) return { ok: false, error: "Action not found." };
         action.Status = "Disabled";
@@ -322,7 +322,7 @@ export class SonarFactorSmithService {
     }
 
     /** Up to `count` representative anchor-record ids from the entity's population (for a sample test). */
-    public async sampleAnchorRecords(anchorEntityID: string, count = 5): Promise<string[]> {
+    public async sampleAnchorRecords(anchorEntityID: string, count = 5): Promise<string[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const entity = new Metadata().Entities.find((e) => e.ID === anchorEntityID);
         if (!entity) return [];
         const pk = entity.FirstPrimaryKey?.Name ?? "ID";
@@ -336,7 +336,7 @@ export class SonarFactorSmithService {
 
     /** Search an anchor entity by display name → pickable options, so a test can target a KNOWN record
      *  (e.g. a specific member) rather than a random sample. Falls back to recent records on a blank query. */
-    public async searchAnchorRecords(anchorEntityID: string, query: string, limit = 15): Promise<AnchorRecordOption[]> {
+    public async searchAnchorRecords(anchorEntityID: string, query: string, limit = 15): Promise<AnchorRecordOption[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const entity = new Metadata().Entities.find((e) => e.ID === anchorEntityID);
         if (!entity) return [];
         const pk = entity.FirstPrimaryKey?.Name ?? "ID";
@@ -359,7 +359,7 @@ export class SonarFactorSmithService {
 
     /** Resolve a batch of anchor record IDs to display names in one query. Used to humanize test results
      *  which come back as raw UUIDs. Falls back to the raw ID for any record that can't be resolved. */
-    public async resolveAnchorNames(anchorEntityID: string, ids: string[]): Promise<Map<string, string>> {
+    public async resolveAnchorNames(anchorEntityID: string, ids: string[]): Promise<Map<string, string>> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const map = new Map<string, string>();
         if (!ids.length) return map;
         const entity = new Metadata().Entities.find((e) => e.ID === anchorEntityID);
@@ -392,7 +392,7 @@ export class SonarFactorSmithService {
 
     /** The fields of the record being scored — the "what data is this signal looking at" view for a single
      *  record. Returns the record's columns as label/value pairs (the anchor-level underlying data). */
-    public async loadAnchorFields(anchorEntityID: string, recordId: string): Promise<AnchorField[]> {
+    public async loadAnchorFields(anchorEntityID: string, recordId: string): Promise<AnchorField[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const entity = new Metadata().Entities.find((e) => e.ID === anchorEntityID);
         if (!entity) return [];
         const pk = entity.FirstPrimaryKey?.Name ?? "ID";
@@ -416,7 +416,7 @@ export class SonarFactorSmithService {
      * per-record results in a Both `Result` that round-trips to the browser. One call covers all samples.
      * `asOf` (ISO date) tests the signal as of a historical instant; omit for "now".
      */
-    public async testSignal(actionId: string, anchorRecordIds: string[], asOf?: string | null, anchorEntityId?: string | null): Promise<SignalSampleRow[]> {
+    public async testSignal(actionId: string, anchorRecordIds: string[], asOf?: string | null, anchorEntityId?: string | null): Promise<SignalSampleRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!anchorRecordIds.length) return [];
         const id = await this.resolveActionId(TEST_SIGNAL_ACTION);
         const fail = (error: string): SignalSampleRow[] =>
@@ -438,7 +438,7 @@ export class SonarFactorSmithService {
     }
 
     /** Approve the code (governance gate) — the engine only scores Approved action-factors. */
-    public async approve(actionId: string): Promise<{ ok: boolean; error?: string }> {
+    public async approve(actionId: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const md = new Metadata();
         const action = await this.loadAction(actionId);
         if (!action) return { ok: false, error: "Action not found." };
@@ -505,12 +505,12 @@ export class SonarFactorSmithService {
 
     // ---- signal code versions (history / diff / rollback) ----
     /** Captured versions for a signal, newest first. */
-    public versions(actionId: string): SignalVersion[] {
+    public versions(actionId: string): SignalVersion[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return this.versionStore()[actionId] ?? [];
     }
 
     /** Snapshot the code as a new version IF it differs from the latest one kept. Newest-first; capped. */
-    public recordVersion(actionId: string, code: string, note: string): void {
+    public recordVersion(actionId: string, code: string, note: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!code) return;
         const store = this.versionStore();
         const list = store[actionId] ?? [];

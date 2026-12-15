@@ -55,7 +55,7 @@ const SUPPORTED: readonly string[] = [
 ];
 
 /** True when this path can evaluate the aggregation — the selector's gate. */
-export function isSupportedAggregation(aggregation: string | null): aggregation is SupportedAggregation {
+export function isSupportedAggregation(aggregation: string | null): aggregation is SupportedAggregation {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return !!aggregation && SUPPORTED.includes(aggregation);
 }
 
@@ -64,12 +64,12 @@ export function isSupportedAggregation(aggregation: string | null): aggregation 
  * `RenewalRelative` read a date column off the anchor row, so they need an extra anchor read and are
  * excluded from the first slice — the selector routes them to the compiled path.
  */
-export type PopulationWindow =
+export type PopulationWindow =  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     | { kind: "Rolling"; dateField: string; lengthDays: number | null; lengthMonths: number | null }
     | { kind: "Calendar"; dateField: string; period: "month" | "quarter" | "year" };
 
 /** Inclusive-exclusive date bounds. `start === null` means unbounded (AllTime / no window). */
-export interface WindowBounds {
+export interface WindowBounds {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Exclusive lower bound, mirroring the compiled path's `(asOf − length, asOf]`. Null = unbounded. */
     start: Date | null;
     /** Inclusive upper bound — always `asOf`. */
@@ -86,7 +86,7 @@ export interface WindowBounds {
  * exactly at midnight on the 1st is inside "this month". The two differ deliberately; {@link
  * sqlWindowPredicate} emits `>` vs `>=` accordingly.
  */
-export function resolveWindowBounds(window: PopulationWindow | null, asOf: Date): WindowBounds {
+export function resolveWindowBounds(window: PopulationWindow | null, asOf: Date): WindowBounds {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!window) return { start: null, end: asOf };
 
     if (window.kind === "Rolling") {
@@ -164,7 +164,7 @@ function toNumber(value: unknown): number | null {
  *
  * Mirrors {@link buildAggregateExpression} case for case.
  */
-export function aggregateRows(
+export function aggregateRows(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     aggregation: SupportedAggregation,
     aggregateField: string | null,
     rows: Record<string, unknown>[],
@@ -230,7 +230,7 @@ function dayDifference(fromMs: number, toMs: number): number {
  * uppercase GUIDs while values arriving from elsewhere may not — a case mismatch here would silently
  * report every anchor as having no data.
  */
-export function groupRowsByAnchor(
+export function groupRowsByAnchor(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     rows: Record<string, unknown>[],
     fkFields: string[],
 ): Map<string, Record<string, unknown>[]> {
@@ -256,12 +256,12 @@ export function groupRowsByAnchor(
 }
 
 /** Case-folded anchor id, so GUID casing never causes a silent no-match. */
-export function normalizeAnchorId(id: string): string {
+export function normalizeAnchorId(id: string): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return id.toUpperCase();
 }
 
 /** What {@link foldRowsToResults} needs to know about the factor. */
-export interface RunViewFoldSpec {
+export interface RunViewFoldSpec {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     factorId: string;
     aggregation: SupportedAggregation;
     aggregateField: string | null;
@@ -282,7 +282,7 @@ export interface RunViewFoldSpec {
  * Emitting a zero instead would turn "no data on file" into "genuinely disengaged", which are scored
  * differently.
  */
-export function foldRowsToResults(
+export function foldRowsToResults(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     spec: RunViewFoldSpec,
     anchors: AnchorKey[],
     rows: Record<string, unknown>[],
@@ -348,7 +348,7 @@ function describeWindow(window: PopulationWindow | null): string {
  * excludes them; the throw is here so a future caller that skips the eligibility check fails loudly
  * instead of silently dropping the window and widening every score.
  */
-export function toPopulationWindow(window: CompiledWindow | null): PopulationWindow | null {
+export function toPopulationWindow(window: CompiledWindow | null): PopulationWindow | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!window) return null;
     switch (window.kind) {
         case "Rolling":
@@ -376,7 +376,7 @@ export function toPopulationWindow(window: CompiledWindow | null): PopulationWin
  * the value the compiled path's `DATEADD(day, -N, @asOf)` produces, so both paths bound the window
  * identically.
  */
-export function toNaiveSqlLiteral(d: Date): string {
+export function toNaiveSqlLiteral(d: Date): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const p = (n: number, w = 2) => String(n).padStart(w, "0");
     return (
         `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ` +
@@ -391,7 +391,7 @@ export function toNaiveSqlLiteral(d: Date): string {
  * Calendar is `[start, asOf]` with an inclusive one, and every window is capped at `asOf` so a
  * historical recompute never counts later activity. AllTime emits only the `asOf` cap.
  */
-export function sqlWindowPredicate(window: PopulationWindow | null, asOf: Date): string | null {
+export function sqlWindowPredicate(window: PopulationWindow | null, asOf: Date): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const cap = window ? `[${window.dateField}] <= '${toNaiveSqlLiteral(asOf)}'` : null;
     if (!window) return null;
     const bounds = resolveWindowBounds(window, asOf);
@@ -401,7 +401,7 @@ export function sqlWindowPredicate(window: PopulationWindow | null, asOf: Date):
 }
 
 /** What the RunView path needs to be true of a factor before it can evaluate it. */
-export interface RunViewEligibilityInput {
+export interface RunViewEligibilityInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     aggregation: string | null;
     /** Number of intermediate JOINs the compiled path resolved. >0 means multi-hop. */
     joinCount: number;
@@ -438,7 +438,7 @@ export type RunViewIneligibility = string | null;
  *    until the filter can be handed over without flattening its parameters.
  *  - **Unsupported aggregation** — `RatePerPeriod`/`TrendSlope` are unimplemented in BOTH paths.
  */
-export function runViewIneligibilityReason(input: RunViewEligibilityInput): RunViewIneligibility {
+export function runViewIneligibilityReason(input: RunViewEligibilityInput): RunViewIneligibility {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!isSupportedAggregation(input.aggregation)) {
         return `aggregation '${input.aggregation ?? "none"}' is not supported`;
     }

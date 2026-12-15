@@ -20,7 +20,7 @@ import { CompositeKey, EntityInfo } from "@memberjunction/core";
  * and reloads ints as strings. We stand on `CompositeKey` for identity but serialize `id`/`json`
  * ourselves to meet those guarantees.
  */
-export interface AnchorKey {
+export interface AnchorKey {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     id: string;
     json: string;
     values: (string | number)[];
@@ -40,7 +40,7 @@ function escapeSegment(value: string): string {
  * the exact same id). Multi-column → each value escaped, joined in primary-key order — collision-free
  * and parseable.
  */
-export function canonicalAnchorId(key: CompositeKey): string {
+export function canonicalAnchorId(key: CompositeKey): string {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const pairs = key.KeyValuePairs;
     if (pairs.length === 1) {
         return String(pairs[0].Value);
@@ -49,7 +49,7 @@ export function canonicalAnchorId(key: CompositeKey): string {
 }
 
 /** Build the engine's AnchorKey (id + structured json + ordered values) from an MJ CompositeKey. */
-export function toAnchorKey(key: CompositeKey): AnchorKey {
+export function toAnchorKey(key: CompositeKey): AnchorKey {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     return {
         id: canonicalAnchorId(key),
         json: JSON.stringify(key.KeyValuePairs),
@@ -62,7 +62,7 @@ export function toAnchorKey(key: CompositeKey): AnchorKey {
  * (a RunView 'simple' result). Pairs are ordered by `entity.PrimaryKeys` so id/json/values all
  * agree on column order with the compiled spec's FK columns.
  */
-export function compositeKeyForRow(
+export function compositeKeyForRow(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     entity: EntityInfo,
     row: Record<string, unknown>,
 ): CompositeKey {

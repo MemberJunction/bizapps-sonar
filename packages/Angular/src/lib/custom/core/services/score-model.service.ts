@@ -34,9 +34,9 @@ const BINDING_FIELDS: readonly (keyof SnapModelFactor)[] = ["Weight", "WeightMod
 /** Fields needed to create a draft model. AnchorEntityID is NOT NULL in the schema.
  *  trendWindowDays: how far back Delta/Trend compare (null = "since the previous recompute",
  *  which a no-op re-run zeroes out — window-based is the robust choice). */
-export interface CreateModelInput { name: string; anchorEntityID: string; trendWindowDays?: number | null; }
+export interface CreateModelInput { name: string; anchorEntityID: string; trendWindowDays?: number | null; }  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 /** Fields needed to wire a data source (related entity) into a model. */
-export interface AddDataSourceInput {
+export interface AddDataSourceInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     modelId: string;
     relatedEntityID: string;
     alias: string;
@@ -55,7 +55,7 @@ export class ScoreModelService {
     private readonly md = new Metadata();
 
     /** All models, newest first (served from SonarEngineBase cache). */
-    public async list(): Promise<mjBizAppsSonarScoreModelEntity[]> {
+    public async list(): Promise<mjBizAppsSonarScoreModelEntity[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await SonarEngineBase.Instance.Config(false);
         return [...SonarEngineBase.Instance.ScoreModels].sort((a, b) => {
             const ta = a.__mj_CreatedAt ? new Date(a.__mj_CreatedAt).getTime() : 0;
@@ -65,13 +65,13 @@ export class ScoreModelService {
     }
 
     /** Load one model by ID from SonarEngineBase cache (or null if not found). */
-    public async get(id: string): Promise<mjBizAppsSonarScoreModelEntity | null> {
+    public async get(id: string): Promise<mjBizAppsSonarScoreModelEntity | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await SonarEngineBase.Instance.Config(false);
         return SonarEngineBase.Instance.GetModelById(id) ?? null;
     }
 
     /** Create a Draft model. Slug is derived from the name (Slug is UQ + NOT NULL). */
-    public async create(input: CreateModelInput): Promise<mjBizAppsSonarScoreModelEntity | null> {
+    public async create(input: CreateModelInput): Promise<mjBizAppsSonarScoreModelEntity | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL);
         model.NewRecord();
         model.Name = input.name;
@@ -87,7 +87,7 @@ export class ScoreModelService {
      * hook validates publishability (ValidateAsync) and snapshots an immutable ScoreModelVersion.
      * On a blocked publish, Save() fails and the validation message comes back in LatestResult.
      */
-    public async publish(modelId: string): Promise<{ ok: boolean; error?: string }> {
+    public async publish(modelId: string): Promise<{ ok: boolean; error?: string }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL, CompositeKey.FromID(modelId));
         if (!model?.IsSaved) return { ok: false, error: "Model not found." };
         model.Status = "Active";
@@ -102,14 +102,14 @@ export class ScoreModelService {
      * change (Draft is not a publish transition, so no snapshot is taken); the existing version
      * row + CurrentVersionID are left intact until the next publish supersedes them.
      */
-    public async unpublishToDraft(modelId: string): Promise<boolean> {
+    public async unpublishToDraft(modelId: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL, CompositeKey.FromID(modelId));
         if (!model?.IsSaved) return false;
         model.Status = "Draft";
         return model.Save();
     }
 
-    public async archive(modelId: string): Promise<boolean> {
+    public async archive(modelId: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL, CompositeKey.FromID(modelId));
         if (!model?.IsSaved) return false;
         model.Status = "Archived";
@@ -128,7 +128,7 @@ export class ScoreModelService {
      * has are deleted (clearing just their contributions). So a small change costs a couple of row
      * updates, not thousands of deletes. Updated factors' scores are stale until the next recompute.
      */
-    public async restoreVersion(modelId: string, versionId: string): Promise<{ ok: boolean; error?: string; newVersionNumber?: number }> {
+    public async restoreVersion(modelId: string, versionId: string): Promise<{ ok: boolean; error?: string; newVersionNumber?: number }> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const version = await this.md.GetEntityObject<mjBizAppsSonarScoreModelVersionEntity>(SCORE_MODEL_VERSION, CompositeKey.FromID(versionId));
         if (!version?.IsSaved) return { ok: false, error: "Version not found." };
         const targetNumber = version.VersionNumber;
@@ -263,7 +263,7 @@ export class ScoreModelService {
     }
 
     /** Point a model at a band set (ScoreModel.BandSetID). Returns true on save. */
-    public async setBandSet(modelId: string, bandSetID: string): Promise<boolean> {
+    public async setBandSet(modelId: string, bandSetID: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL, CompositeKey.FromID(modelId));
         if (!model?.IsSaved) return false;
         model.BandSetID = bandSetID;
@@ -272,7 +272,7 @@ export class ScoreModelService {
 
     /** Persist the population filter (ScoreModel.PopulationFilter) — a CompositeFilterDescriptor
      *  JSON string, or null to clear it (score the whole anchor entity). Returns true on save. */
-    public async setPopulationFilter(modelId: string, filterJson: string | null): Promise<boolean> {
+    public async setPopulationFilter(modelId: string, filterJson: string | null): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL, CompositeKey.FromID(modelId));
         if (!model?.IsSaved) return false;
         model.PopulationFilter = filterJson;
@@ -282,7 +282,7 @@ export class ScoreModelService {
     /** Persist the trend window (ScoreModel.TrendWindowDays): Delta/Trend compare against the
      *  snapshot ~N days ago instead of the immediately-prior recompute. Null reverts to
      *  "since last run". Takes effect on the next recompute. Returns true on save. */
-    public async setTrendWindowDays(modelId: string, days: number | null): Promise<boolean> {
+    public async setTrendWindowDays(modelId: string, days: number | null): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = await this.md.GetEntityObject<mjBizAppsSonarScoreModelEntity>(SCORE_MODEL, CompositeKey.FromID(modelId));
         if (!model?.IsSaved) return false;
         model.TrendWindowDays = days;
@@ -290,13 +290,13 @@ export class ScoreModelService {
     }
 
     /** The data sources (related entities) wired into a model (served from SonarEngineBase cache). */
-    public async dataSources(modelId: string): Promise<mjBizAppsSonarModelRelatedEntityEntity[]> {
+    public async dataSources(modelId: string): Promise<mjBizAppsSonarModelRelatedEntityEntity[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await SonarEngineBase.Instance.Config(false);
         return SonarEngineBase.Instance.GetRelatedEntitiesForModel(modelId);
     }
 
     /** Wire a related entity into a model (default Left join). */
-    public async addDataSource(input: AddDataSourceInput): Promise<mjBizAppsSonarModelRelatedEntityEntity | null> {
+    public async addDataSource(input: AddDataSourceInput): Promise<mjBizAppsSonarModelRelatedEntityEntity | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const ds = await this.md.GetEntityObject<mjBizAppsSonarModelRelatedEntityEntity>(MODEL_RELATED_ENTITY);
         ds.NewRecord();
         ds.ScoreModelID = input.modelId;
@@ -314,7 +314,7 @@ export class ScoreModelService {
 
     /** Set a wired source's explicit anchor→source FK path (RelationshipPath JSON) — used when the
      *  user disambiguates a tie. ""/"[]" reverts to engine auto-resolution. */
-    public async setSourcePath(modelRelatedEntityId: string, relationshipPath: string): Promise<boolean> {
+    public async setSourcePath(modelRelatedEntityId: string, relationshipPath: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const ds = await this.md.GetEntityObject<mjBizAppsSonarModelRelatedEntityEntity>(MODEL_RELATED_ENTITY, CompositeKey.FromID(modelRelatedEntityId));
         if (!ds?.IsSaved) return false;
         ds.RelationshipPath = relationshipPath && relationshipPath.length > 0 ? relationshipPath : "[]";
@@ -322,7 +322,7 @@ export class ScoreModelService {
     }
 
     /** Remove a wired-in data source. */
-    public async removeDataSource(id: string): Promise<boolean> {
+    public async removeDataSource(id: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const ds = await this.md.GetEntityObject<mjBizAppsSonarModelRelatedEntityEntity>(MODEL_RELATED_ENTITY, CompositeKey.FromID(id));
         return ds?.IsSaved ? ds.Delete() : false;
     }

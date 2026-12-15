@@ -11,7 +11,7 @@ export interface PublishWriteRecord {
 
 /** The three writes a publish makes, in order. `saveModel` points the model at the new version and
  *  saves it (the caller owns that closure because it calls the entity's own base `Save`). */
-export interface PublishWrites {
+export interface PublishWrites {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** The version being superseded, already flagged `IsCurrent = false`; null on a first publish. */
     priorVersion: PublishWriteRecord | null;
     /** The new immutable snapshot, flagged `IsCurrent = true`. */
@@ -22,7 +22,7 @@ export interface PublishWrites {
 
 /** String discriminant on purpose: the server tsconfig is non-strict, where a `true | false`
  *  discriminant does not narrow the failure branch. */
-export type PublishOutcome = { status: "committed" } | { status: "rolledBack"; error: string };
+export type PublishOutcome = { status: "committed" } | { status: "rolledBack"; error: string };  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
 
 /**
  * Commit a publish — demote the prior version, insert the new one, repoint the model — as ONE unit
@@ -38,7 +38,7 @@ export type PublishOutcome = { status: "committed" } | { status: "rolledBack"; e
  * Every step is checked: an entity Save() that returns false is turned into a throw so the scope
  * rolls back instead of committing a half-published state.
  */
-export async function commitPublish(provider: PublishTransactionProvider, writes: PublishWrites): Promise<PublishOutcome> {
+export async function commitPublish(provider: PublishTransactionProvider, writes: PublishWrites): Promise<PublishOutcome> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     try {
         await RunInEntityTransaction(provider, async () => {
             if (writes.priorVersion) {

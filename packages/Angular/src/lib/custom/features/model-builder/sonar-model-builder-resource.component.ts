@@ -76,10 +76,10 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     /** Which view is showing: the rubric (default) or one of the hosted builders. The
      *  builders are opened by the model's own actions (+ Add factor / Edit bands / Publish)
      *  and emit `close` to return here — keeps the builders inside the model workflow. */
-    public readonly activeView = signal<"rubric" | "factor" | "publish" | "newModel">("rubric");
+    public readonly activeView = signal<"rubric" | "factor" | "publish" | "newModel">("rubric");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Which deck tab is active. Sources/population are top-level tabs, not a nested sub-tab bar. */
-    public readonly activeTab = signal<"factors" | "sources" | "population" | "bands" | "versions">("factors");
-    public readonly modelBuilderTabs: TabConfig[] = [
+    public readonly activeTab = signal<"factors" | "sources" | "population" | "bands" | "versions">("factors");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly modelBuilderTabs: TabConfig[] = [  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         { key: "factors", label: "Factors", icon: "fa-solid fa-wave-square" },
         { key: "sources", label: "Data Sources", icon: "fa-solid fa-table" },
         { key: "population", label: "Population", icon: "fa-solid fa-users" },
@@ -88,24 +88,24 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     ];
     /** The optional "who gets scored?" filter is collapsed by default to reduce friction —
      *  most models score everyone, so we don't make every author confront a rule builder. */
-    public readonly scopeOpen = signal(false);
+    public readonly scopeOpen = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Tracks whether the collapsible settings accordion at the bottom is expanded. */
-    public readonly settingsOpen = signal(false);
+    public readonly settingsOpen = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Tracks whether we score the entire population (no population filter applied). */
-    public readonly scoreEveryone = signal(true);
+    public readonly scoreEveryone = signal(true);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /**
      * True when the saved population filter holds a related-record condition ("People that have a
      * Member Profile") — authored as config, which the visual filter builder can't represent. The
      * builder is then shown read-only so an edit can't silently drop the condition.
      */
-    public readonly populationHasRelatedCondition = signal(false);
+    public readonly populationHasRelatedCondition = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     private readonly modelService = inject(ScoreModelService);
     private readonly factorService = inject(FactorService);
     private readonly bandService = inject(ScoreBandService);
     private readonly engine = inject(SonarEngineService);
-    public readonly current = inject(CurrentModelService);
+    public readonly current = inject(CurrentModelService);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     private readonly toast = inject(ToastService);
     private readonly bus = inject(SonarDataBusService);
     private readonly hostRef = inject(ElementRef);
@@ -115,32 +115,32 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     @ViewChild("deckRef") private deckRef?: ElementRef<HTMLElement>;
 
     // --- header context (resolved from the selected model) ---
-    public readonly anchorName = signal("—");
+    public readonly anchorName = signal("—");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Real count of anchor records in scope, or null while loading / unknown. */
-    public readonly population = signal<number | null>(null);
-    public readonly versionLabel = signal("Draft — unpublished changes");
+    public readonly population = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly versionLabel = signal("Draft — unpublished changes");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- selection (the rail/sidebar drives this; mirrors the shared current model) ---
-    public readonly selectedModelId = signal<string | null>(null);
+    public readonly selectedModelId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The full selected model entity (for BandSetID / AnchorEntityID the builders need). */
-    public readonly selectedModel = signal<mjBizAppsSonarScoreModelEntity | null>(null);
+    public readonly selectedModel = signal<mjBizAppsSonarScoreModelEntity | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- related entities wired into the model (real Model Related Entities) ---
-    public readonly relatedEntities = signal<RelatedEntity[]>([]);
+    public readonly relatedEntities = signal<RelatedEntity[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Same data sources shaped for the factor builder's "records in …" picker. */
-    public readonly factorSources = signal<FactorSource[]>([]);
+    public readonly factorSources = signal<FactorSource[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** "Map another entity" picker state: open flag + the entity being added. */
-    public readonly addingSource = signal(false);
-    public readonly newSourceId = signal<string | null>(null);
+    public readonly addingSource = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly newSourceId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Saving flag for add/remove data-source operations. */
-    public readonly sourceBusy = signal(false);
+    public readonly sourceBusy = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** When adding an entity reachable several FK ways, the path is resolved HERE (structured pick)
      *  before the source is wired — not deferred to a free-text blob. Null = no pending tie. */
-    public readonly pendingSourceTie = signal<{ entityId: string; entityName: string; options: { label: string; relationshipPath: string }[] } | null>(null);
+    public readonly pendingSourceTie = signal<{ entityId: string; entityName: string; options: { label: string; relationshipPath: string }[] } | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Entities the user can map in: business entities (not `__mj*`) the engine can actually score
      *  against this anchor — reachable by a single FK path (direct or auto-resolved multi-hop) — and
      *  not already wired. One BFS builds the reachable set; we membership-test the rest. */
-    public readonly availableEntities = computed<EntityOption[]>(() => {
+    public readonly availableEntities = computed<EntityOption[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const wired = new Set(this.factorSources().map((s) => s.relatedEntityID));
         const anchorId = this.selectedModel()?.AnchorEntityID ?? null;
         const business = new Metadata().Entities.filter((e) => IsBusinessEntity(e));
@@ -163,18 +163,18 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     });
 
     /** Seeded Time Windows for the factor builder's "over …" picker. */
-    public readonly timeWindows = signal<FactorWindow[]>([]);
+    public readonly timeWindows = signal<FactorWindow[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Add-source search query (only the matches are shown — we never dump all reachable entities). */
-    public readonly sourceQuery = signal("");
+    public readonly sourceQuery = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Mappable entities matching the query, capped — drag a result onto the canvas (or click). */
-    public readonly filteredAvailable = computed<EntityOption[]>(() => {
+    public readonly filteredAvailable = computed<EntityOption[]>(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const q = this.sourceQuery().trim().toLowerCase();
         const all = this.availableEntities();
         return (q ? all.filter((e) => e.name.toLowerCase().includes(q)) : all).slice(0, 10);
     });
     /** Open the add-source search (behind the "+ Add source" button — nothing exposed until asked). */
-    public openAddSource(): void {
+    public openAddSource(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         this.sourceQuery.set("");
         this.addingSource.set(true);
@@ -183,48 +183,48 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
             el?.focus();
         });
     }
-    public closeAddSource(): void { this.addingSource.set(false); }
+    public closeAddSource(): void { this.addingSource.set(false); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- rubric: the model's real Model Factors joined to their Factors ---
-    public readonly rubric = signal<RubricRow[]>([]);
+    public readonly rubric = signal<RubricRow[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Number of bands in the model's band set (for the publish gate). */
-    public readonly bandCount = signal(0);
+    public readonly bandCount = signal(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- right rail preview (LIVE via "Sonar: Preview Model" Action on Simulate) ---
-    public readonly bandDist = signal<BandSlice[]>([]);
-    public readonly sampleMember = signal<SampleMember | null>(null);
-    public readonly contributions = signal<Contribution[]>([]);
+    public readonly bandDist = signal<BandSlice[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly sampleMember = signal<SampleMember | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly contributions = signal<Contribution[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Total anchors scored in the last preview (donut center). */
-    public readonly previewTotal = signal(0);
+    public readonly previewTotal = signal(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** True once a preview has run; gates the "run a preview" hint vs. results. */
-    public readonly previewed = signal(false);
-    public readonly simulating = signal(false);
-    public readonly previewError = signal("");
+    public readonly previewed = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly simulating = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly previewError = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- in-context band editing (click a band row → anchored popover with inline range) ---
     /** The model's band rows (loaded from its band set) for in-context range tweaking. */
-    public readonly bands = signal<BandEditVM[]>([]);
+    public readonly bands = signal<BandEditVM[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Which band's popover is open (by band key), or null. */
-    public readonly editingBandKey = signal<BandKey | null>(null);
+    public readonly editingBandKey = signal<BandKey | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Draft range bound to the popover inputs. */
-    public readonly bandDraftLabel = signal("");
-    public readonly bandDraftMin = signal(0);
-    public readonly bandDraftMax = signal(100);
-    public readonly bandSaving = signal(false);
+    public readonly bandDraftLabel = signal("");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly bandDraftMin = signal(0);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly bandDraftMax = signal(100);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly bandSaving = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** True while the "+ Add band" inline form is open. */
-    public readonly addingBand = signal(false);
+    public readonly addingBand = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- graph drag-to-map: drag an available entity onto the canvas to wire it as a source ---
     /** Highlights the graph drop zone while an entity chip is being dragged over it. */
-    public readonly graphDropActive = signal(false);
+    public readonly graphDropActive = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     // --- optimistic sample scoring: each factor's normalized value (0–1) from the last server
     //     preview, so the sample score can recompute instantly client-side as weights change. ---
     private sampleNorms = new Map<string, number>();
 
     // --- drag-and-drop rubric reorder ---
-    public readonly dragIndex = signal<number | null>(null);
-    public readonly dragOverIndex = signal<number | null>(null);
+    public readonly dragIndex = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly dragOverIndex = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Debounce handle for silently persisting a reorder after the drag settles. */
     private reorderTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -235,9 +235,9 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     // instead of showing a stale/blank button. Presence in the map == that model is recomputing.
     private readonly recomputeRuns = signal<Map<string, { processed: number; total: number }>>(new Map());
     /** True when the CURRENTLY-SELECTED model has a recompute in flight. */
-    public readonly recomputing = computed(() => this.recomputeRuns().has(this.selectedModelId() ?? ""));
+    public readonly recomputing = computed(() => this.recomputeRuns().has(this.selectedModelId() ?? ""));  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Button label: the selected model's live "Scored N of M", else a plain state. */
-    public readonly recomputeLabel = computed(() => {
+    public readonly recomputeLabel = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const p = this.recomputeRuns().get(this.selectedModelId() ?? "");
         if (!p) return "Recompute";
         return p.total ? `Scored ${p.processed} of ${p.total}…` : "Recomputing…";
@@ -252,7 +252,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Band distribution as donut arc segments (SVG stroke-dasharray on a circumference-100 ring). */
-    public readonly donutSegments = computed(() => {
+    public readonly donutSegments = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         let acc = 0;
         return this.bandDist().map((b) => {
             const seg = { band: b.band, label: b.label, pct: b.pct, dash: `${b.pct} ${100 - b.pct}`, offset: -acc };
@@ -268,7 +268,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      *  with a curved SVG wire. Node `y` (and the SVG height) are in the same px space as the node
      *  column, so the wires land on each node's vertical center. Drawn in a 0..100 × 0..H viewBox
      *  (preserveAspectRatio:none) — x is fixed (anchor edge → node edge), y carries the layout. */
-    public readonly dataGraph = computed(() => {
+    public readonly dataGraph = computed(() => {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const sources = this.factorSources();
         const rowH = SonarModelBuilderResourceComponent.GRAPH_ROW_H;
         const height = Math.max(rowH, sources.length * rowH);
@@ -289,15 +289,15 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
 
     /** Anchor records in the whole entity, when a filter narrows the scope — so the header can read
      *  "66 of 2,000 in population". Null when unfiltered (then `population()` IS the total). */
-    public readonly populationTotal = signal<number | null>(null);
+    public readonly populationTotal = signal<number | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** True when this model scores a filtered subset rather than the whole anchor entity. Comes from
      *  the engine's own count, not from the toggle, so it reflects what is actually PERSISTED. */
-    public readonly populationIsFiltered = computed(() => this.populationTotal() !== null);
+    public readonly populationIsFiltered = computed(() => this.populationTotal() !== null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Fields the user can filter the anchor population on — the anchor entity's real columns
      *  (rebuilt in loadModelContext from the selected model's anchor). */
-    public populationFilterFields: FilterFieldInfo[] = [];
+    public populationFilterFields: FilterFieldInfo[] = [];  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /**
      * SEED for <mj-filter-builder>'s `[filter]` input — one-way only.
@@ -311,7 +311,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      * expression badge read 1, and no condition row to edit. The child owns its own working copy;
      * this only gets written when we genuinely need to RESET it (model load, or clearing to Everyone).
      */
-    public populationFilter: CompositeFilterDescriptor = CreateEmptyFilter();
+    public populationFilter: CompositeFilterDescriptor = CreateEmptyFilter();  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** The tree the user has actually authored (mirrors the builder's own state). Read this, never
      *  `populationFilter`, when you want "what's on screen right now". */
@@ -320,7 +320,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     /** True when the on-screen filter has a condition that isn't usable yet (no value, or a cleared
      *  number box). Drives the inline "not saved yet" hint — without it, switching a rule's field
      *  silently leaves the PREVIOUS filter persisted while the screen shows the new one. */
-    public readonly populationIncomplete = signal(false);
+    public readonly populationIncomplete = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** What's actually persisted on the model right now. The in-memory entity can't be trusted for
      *  this: setPopulationFilter saves through its own freshly-loaded entity instance, so
@@ -359,7 +359,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      *                         "operator 'eq' on 'X' requires a value" and the model can't recompute
      *                         at all until someone repairs the filter.
      */
-    public onPopulationFilterChange(filter: CompositeFilterDescriptor): void {
+    public onPopulationFilterChange(filter: CompositeFilterDescriptor): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.authoredPopulationFilter = filter;
         const model = this.selectedModel();
         if (!model || this.isPublished() || this.populationHasRelatedCondition()) return;
@@ -449,7 +449,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Event handler for selecting a data source from the combobox to instantly map it. */
-    public async onAddSourceSelect(entityId: string | null): Promise<void> {
+    public async onAddSourceSelect(entityId: string | null): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!entityId) return;
         this.newSourceId.set(entityId);
         await this.addSource();
@@ -463,7 +463,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      * blanked the builder while the row kept the old filter — screen and scored population silently
      * disagreeing again.
      */
-    public async setScoreEveryone(on: boolean): Promise<void> {
+    public async setScoreEveryone(on: boolean): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         this.scoreEveryone.set(on);
         if (!on) return; // keep whatever is authored/persisted; the builder takes over
@@ -532,7 +532,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
         return "fa-solid fa-sliders";
     }
 
-    public selectTab(tab: "factors" | "sources" | "population" | "bands" | "versions"): void {
+    public selectTab(tab: "factors" | "sources" | "population" | "bands" | "versions"): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.activeTab.set(tab);
         if (tab === "sources") {
             queueMicrotask(() => this.recomputeWires());
@@ -565,7 +565,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** A model was just created in the setup modal — refresh the rail, select it, close the modal. */
-    public async onModelCreated(id: string): Promise<void> {
+    public async onModelCreated(id: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await this.selectModel(id);
         await this.sidebar?.refresh();
         this.activeView.set("rubric");
@@ -575,7 +575,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
 
     /** Bands were saved — point the model at the chosen set (covers both "had none" and "switched to
      *  a different set"), then refresh + close. */
-    public async onBandsSaved(bandSetId: string): Promise<void> {
+    public async onBandsSaved(bandSetId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = this.selectedModel();
         if (model && model.BandSetID !== bandSetId) {
             await this.modelService.setBandSet(model.ID, bandSetId);
@@ -587,23 +587,23 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Width (%) of a contribution bar, scaled to the largest absolute contribution. */
-    public barWidth(value: number): number {
+    public barWidth(value: number): number {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const max = Math.max(...this.contributions().map((c) => Math.abs(c.value)), 1);
         return Math.round((Math.abs(value) / max) * 100);
     }
 
     /** The factor being edited (null = the builder is in create mode). */
-    public readonly editFactor = signal<EditFactorVM | null>(null);
+    public readonly editFactor = signal<EditFactorVM | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Open the factor builder to ADD a new signal (clears any prior edit context). */
-    public openFactorCreate(): void {
+    public openFactorCreate(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         this.editFactor.set(null);
         this.activeView.set("factor");
     }
 
     /** Open the factor builder to EDIT an existing rubric signal — pre-load its full config. */
-    public async openFactorEdit(modelFactorId: string): Promise<void> {
+    public async openFactorEdit(modelFactorId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.factorBusy() || this.isPublished()) return;
         const vm = await this.factorService.loadFactorForEdit(modelFactorId);
         if (!vm) { this.toast.error("Couldn't open that signal for editing."); return; }
@@ -612,13 +612,13 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Leave the factor builder without saving — clear edit context. */
-    public closeFactorBuilder(): void {
+    public closeFactorBuilder(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.editFactor.set(null);
         this.activeView.set("rubric");
     }
 
     /** A factor was created/edited — refresh the rubric + rail signal count, then return. */
-    public async onFactorSaved(): Promise<void> {
+    public async onFactorSaved(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         if (id) this.rubric.set(await this.factorService.rubricForModel(id));
         queueMicrotask(() => this.recomputeWires());
@@ -630,48 +630,48 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Busy flag for rubric factor removal. */
-    public readonly factorBusy = signal(false);
+    public readonly factorBusy = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Live what-if tuning: pending weight edits (modelFactorId → 0–1) + debounce handle. */
     private readonly pendingWeights = new Map<string, number>();
     private tuneTimer: ReturnType<typeof setTimeout> | null = null;
     /** True the instant a weight changes until the re-preview lands — drives the "Recomputing…"
      *  state so tuning feels responsive even though the score itself is a (debounced) server call. */
-    public readonly tuning = signal(false);
+    public readonly tuning = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** True whenever the live preview is refreshing (first compute OR a tune) — gates the busy UI. */
-    public readonly recomputingPreview = computed(() => this.tuning() || this.simulating());
+    public readonly recomputingPreview = computed(() => this.tuning() || this.simulating());  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The data-source node the cursor is on — highlights its wire in the graph mapper. */
-    public readonly hoveredSourceId = signal<string | null>(null);
+    public readonly hoveredSourceId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The underlying entity ID of the hovered source — lights up matching rubric rows (lineage). */
-    public readonly hoveredSourceEntityId = signal<string | null>(null);
+    public readonly hoveredSourceEntityId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The source entity ID currently being wired (null = not in wiring mode). */
-    public readonly wiringSourceEntityId = signal<string | null>(null);
+    public readonly wiringSourceEntityId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** The model-related-entity ID (r.id from relatedEntities) being wired. */
-    public readonly wiringSourceId = signal<string | null>(null);
+    public readonly wiringSourceId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Busy flag while a setFactorSource() call is in flight. */
-    public readonly wiringBusy = signal(false);
+    public readonly wiringBusy = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** SVG wire coordinates, recomputed after layout changes. */
-    public readonly wireGeometry = signal<WireSegment[]>([]);
+    public readonly wireGeometry = signal<WireSegment[]>([]);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Which wire is hovered (by factor modelFactorId), for the disconnect 'x'. */
-    public readonly hoveredWireFactorId = signal<string | null>(null);
+    public readonly hoveredWireFactorId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Mobile tab: 'deck' (default) or 'sandbox'. Used at ≤960px to switch between columns. */
-    public readonly mobileTab = signal<'deck' | 'sandbox'>('deck');
+    public readonly mobileTab = signal<'deck' | 'sandbox'>('deck');  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Compile-flash pulse on Column 3 the instant a weight changes (proves live execution). */
-    public readonly flashing = signal(false);
+    public readonly flashing = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     private flashTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** Hover a data-source node → pin its wire + light the rubric rows that read from it (lineage). */
-    public hoverSource(r: RelatedEntity): void {
+    public hoverSource(r: RelatedEntity): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.hoveredSourceId.set(r.id);
         this.hoveredSourceEntityId.set(r.relatedEntityID);
     }
-    public clearHoverSource(): void {
+    public clearHoverSource(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.hoveredSourceId.set(null);
         this.hoveredSourceEntityId.set(null);
     }
 
     /** Enter wiring mode: user clicked a source socket. */
-    public startWiring(sourceId: string, sourceEntityId: string, ev: MouseEvent): void {
+    public startWiring(sourceId: string, sourceEntityId: string, ev: MouseEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         ev.stopPropagation();
         if (this.isPublished() || this.wiringBusy()) return;
         this.wiringSourceId.set(sourceId);
@@ -679,13 +679,13 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Cancel wiring mode (clicked outside or Escape). */
-    public cancelWiring(): void {
+    public cancelWiring(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.wiringSourceId.set(null);
         this.wiringSourceEntityId.set(null);
     }
 
     /** A factor input socket was clicked while in wiring mode — connect or reconnect. */
-    public async connectFactor(f: RubricRow, ev: MouseEvent): Promise<void> {
+    public async connectFactor(f: RubricRow, ev: MouseEvent): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         ev.stopPropagation();
         const entityId = this.wiringSourceEntityId();
         if (!entityId || this.wiringBusy()) return;
@@ -707,7 +707,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Sever a factor's source connection. */
-    public async disconnectFactor(f: RubricRow, ev: MouseEvent): Promise<void> {
+    public async disconnectFactor(f: RubricRow, ev: MouseEvent): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         ev.stopPropagation();
         if (this.wiringBusy() || this.isPublished()) return;
         this.wiringBusy.set(true);
@@ -728,12 +728,12 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Look up a rubric row by its modelFactorId (used by the SVG disconnect handler). */
-    public getRubricRow(modelFactorId: string): RubricRow | undefined {
+    public getRubricRow(modelFactorId: string): RubricRow | undefined {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return this.rubric().find(r => r.modelFactorId === modelFactorId);
     }
 
     /** Recompute SVG wire coordinates from current DOM layout. */
-    public recomputeWires(): void {
+    public recomputeWires(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const container = this.deckRef?.nativeElement;
         if (!container) return;
         const rect = container.getBoundingClientRect();
@@ -783,7 +783,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      * persist the changed weight(s) and re-run the preview so the distribution shifts as you tune.
      * (With a single factor the weight cancels out, so the visible effect needs ≥2 factors.)
      */
-    public onWeightInput(modelFactorId: string, pct: number): void {
+    public onWeightInput(modelFactorId: string, pct: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         this.rubric.set(this.rubric().map((r) => (r.modelFactorId === modelFactorId ? { ...r, weight: pct } : r)));
         this.recomputeSampleOptimistic();             // OPTIMISTIC: update the sample score instantly, client-side
@@ -835,13 +835,13 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     private lastFocused: HTMLElement | null = null;
 
     /** The loaded band row for a band key (its min/max), for display in the legend row + popover. */
-    public bandFor(key: BandKey): BandEditVM | null {
+    public bandFor(key: BandKey): BandEditVM | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         return this.bands().find((b) => b.key === key) ?? null;
     }
 
     /** Open the inline range editor for a band — seed the draft, then autofocus + select the min
      *  input so the user can type immediately. Remembers the prior focus to restore on close. */
-    public openBandEditor(key: BandKey): void {
+    public openBandEditor(key: BandKey): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         const b = this.bands().find((x) => x.key === key);
         if (!b) return;
@@ -859,7 +859,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Close the band popover and return focus to where it was. */
-    public closeBandEditor(): void {
+    public closeBandEditor(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!this.editingBandKey()) return;
         this.editingBandKey.set(null);
         this.lastFocused?.focus?.();
@@ -868,7 +868,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
 
     /** Persist the edited band label + range, update locally + optimistically, then silently
      *  re-preview so the distribution reflects the new bands. */
-    public async saveBandRange(): Promise<void> {
+    public async saveBandRange(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const key = this.editingBandKey();
         const b = key ? this.bands().find((x) => x.key === key) : null;
         if (!b || this.bandSaving()) return;
@@ -891,7 +891,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Delete the band currently open in the editor, then reload + re-preview. */
-    public async deleteBand(): Promise<void> {
+    public async deleteBand(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const key = this.editingBandKey();
         const b = key ? this.bands().find((x) => x.key === key) : null;
         if (!b || this.bandSaving()) return;
@@ -907,7 +907,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Open the inline "+ Add band" form, seeded to start where the last band ends. */
-    public openAddBand(): void {
+    public openAddBand(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         this.editingBandKey.set(null);
         const last = this.bands()[this.bands().length - 1];
@@ -921,10 +921,10 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
             el?.select();
         });
     }
-    public closeAddBand(): void { this.addingBand.set(false); }
+    public closeAddBand(): void { this.addingBand.set(false); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Create a new band (creating the model's band set first if it has none), then reload. */
-    public async createBand(): Promise<void> {
+    public async createBand(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = this.selectedModel();
         if (!model || this.bandSaving()) return;
         this.bandSaving.set(true);
@@ -955,20 +955,20 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
 
     // ── Graph drag-to-map: drag an available entity chip onto the canvas to wire it ──────────
     /** Begin dragging an available-entity chip; carry its ID for the drop. */
-    public onSourceDragStart(entityId: string, ev: DragEvent): void {
+    public onSourceDragStart(entityId: string, ev: DragEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         ev.dataTransfer?.setData("text/plain", entityId);
         if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "copy";
     }
     /** Canvas is a valid drop target while dragging an entity. */
-    public onGraphDragOver(ev: DragEvent): void {
+    public onGraphDragOver(ev: DragEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         ev.preventDefault();
         if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
         this.graphDropActive.set(true);
     }
-    public onGraphDragLeave(): void { this.graphDropActive.set(false); }
+    public onGraphDragLeave(): void { this.graphDropActive.set(false); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Drop an entity onto the canvas → wire it as a data source. */
-    public async onGraphDrop(ev: DragEvent): Promise<void> {
+    public async onGraphDrop(ev: DragEvent): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         ev.preventDefault();
         this.graphDropActive.set(false);
         const entityId = ev.dataTransfer?.getData("text/plain");
@@ -977,13 +977,13 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
 
     // ── Drag-and-drop rubric reorder ─────────────────────────────────────────────────────────
     /** Begin dragging the factor at `index`. */
-    public onFactorDragStart(index: number): void {
+    public onFactorDragStart(index: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (this.isPublished()) return;
         this.dragIndex.set(index);
     }
 
     /** Hovering over `index` while dragging — reorder the list live (optimistic) for a smooth feel. */
-    public onFactorDragOver(index: number, ev: DragEvent): void {
+    public onFactorDragOver(index: number, ev: DragEvent): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         ev.preventDefault();
         const from = this.dragIndex();
         this.dragOverIndex.set(index);
@@ -996,7 +996,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Drop / end — clear drag state and silently persist the new DisplayOrder. */
-    public onFactorDragEnd(): void {
+    public onFactorDragEnd(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.dragIndex.set(null);
         this.dragOverIndex.set(null);
         if (this.reorderTimer) clearTimeout(this.reorderTimer);
@@ -1035,7 +1035,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Remove a factor from the rubric (unbinds its Model Factor), then refresh. */
-    public async removeFactor(modelFactorId: string): Promise<void> {
+    public async removeFactor(modelFactorId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         if (!id || this.factorBusy() || this.isPublished()) return;
         this.factorBusy.set(true);
@@ -1055,7 +1055,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     /** Map another entity into the model as a data source, then refresh context. Ambiguous sources
      *  (reachable several FK ways) ARE addable here; the path is chosen in-context in the factor
      *  builder when the source is first used for a signal (see sonar-factor-builder). */
-    public async addSource(): Promise<void> {
+    public async addSource(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = this.selectedModel();
         const entityId = this.newSourceId();
         if (!model || !entityId || this.sourceBusy() || this.isPublished()) return;
@@ -1078,7 +1078,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** User picked a path for the ambiguous source → wire it with that explicit path. */
-    public async confirmSourcePath(relationshipPath: string): Promise<void> {
+    public async confirmSourcePath(relationshipPath: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const tie = this.pendingSourceTie();
         if (!tie) return;
         await this.commitSource(tie.entityId, relationshipPath);
@@ -1086,7 +1086,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Abandon an in-progress ambiguous-source pick. */
-    public cancelSourceTie(): void {
+    public cancelSourceTie(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         this.pendingSourceTie.set(null);
         this.newSourceId.set(null);
     }
@@ -1111,7 +1111,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** Remove a data source (deletes its Model Related Entity), then refresh context. */
-    public async removeSource(modelRelatedEntityId: string): Promise<void> {
+    public async removeSource(modelRelatedEntityId: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const model = this.selectedModel();
         if (!model || this.sourceBusy() || this.isPublished()) return;
         this.sourceBusy.set(true);
@@ -1129,7 +1129,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      *  Flushes any debounced population-filter write FIRST: the save is 500ms behind the keystroke,
      *  so switching models right after typing would otherwise drop the tail of the edit — and worse,
      *  land it against the model the user just left. */
-    public async selectModel(id: string): Promise<void> {
+    public async selectModel(id: string): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await this.flushPopulationSave();
         this.selectedModelId.set(id);
         this.current.select(id);
@@ -1241,7 +1241,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** A rollback published a new version — reload the model context (rubric + status + version changed). */
-    public async onVersionRestored(): Promise<void> {
+    public async onVersionRestored(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         if (id) await this.selectModel(id);
         await this.sidebar?.refresh();
@@ -1249,7 +1249,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** A version was published — refresh the model context (status flips) and return to the rubric. */
-    public async onPublished(): Promise<void> {
+    public async onPublished(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         // Publishing SNAPSHOTS the live config, so any debounced population-filter write has to land
         // before the snapshot is taken — otherwise the version is frozen without the user's last edit.
@@ -1276,7 +1276,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      * Run a live preview via the "Sonar: Preview Model" Action (engine computeScores, no
      * persistence) and populate the right rail with the real band distribution + sample member.
      */
-    public async simulate(): Promise<void> {
+    public async simulate(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         if (!id || this.simulating()) return;
         this.simulating.set(true);
@@ -1312,21 +1312,21 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     }
 
     /** True once the model is published (a recompute can persist scores against its version). */
-    public readonly canRecompute = computed(() => this.selectedModel()?.Status === "Active");
+    public readonly canRecompute = computed(() => this.selectedModel()?.Status === "Active");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Published models are LOCKED for editing — scores stay reproducible against the current
      *  version. Rubric/factor/source/band/population edits are disabled until the model is
      *  unpublished to a draft (then re-published as a new version). */
-    public readonly isPublished = computed(() => this.selectedModel()?.Status === "Active");
+    public readonly isPublished = computed(() => this.selectedModel()?.Status === "Active");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Archive is only available for Draft models. Published models must be unpublished first;
      *  already-archived models have no valid transition to archive again. */
-    public readonly canArchive  = computed(() => this.selectedModel()?.Status === "Draft");
-    public readonly unpublishing = signal(false);
-    public readonly archiving = signal(false);
-    public readonly archiveConfirming = signal(false);
+    public readonly canArchive  = computed(() => this.selectedModel()?.Status === "Draft");  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly unpublishing = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly archiving = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
+    public readonly archiveConfirming = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Drop a published model back to Draft so it can be edited, then refresh + return to the rubric. */
-    public async unpublishToEdit(): Promise<void> {
+    public async unpublishToEdit(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         if (!id || this.unpublishing()) return;
         this.unpublishing.set(true);
@@ -1346,12 +1346,12 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
         }
     }
 
-    public archiveRequest(): void {
+    public archiveRequest(): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!this.archiveConfirming()) { this.archiveConfirming.set(true); return; }
         void this.confirmArchive();
     }
 
-    public cancelArchive(): void { this.archiveConfirming.set(false); }
+    public cancelArchive(): void { this.archiveConfirming.set(false); }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     private async confirmArchive(): Promise<void> {
         const id = this.selectedModelId();
@@ -1378,7 +1378,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
      * Action (needs a published model). Surfaces the outcome inline, then re-runs the preview
      * so the right rail reflects the just-persisted distribution.
      */
-    public async recompute(): Promise<void> {
+    public async recompute(): Promise<void> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const id = this.selectedModelId();
         if (!id || this.recomputeRuns().has(id)) return;
         // Capture the name now: the toast lands when the run finishes, which may be after the

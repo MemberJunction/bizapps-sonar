@@ -79,13 +79,13 @@ class TestableSonarEngine extends SonarEngineBase {
         modelFactors?: Partial<mjBizAppsSonarModelFactorEntity>[];
     }): void {
         const target = this as unknown as Record<string, unknown>;
-        if (data.models) target['_ScoreModels'] = data.models;
-        if (data.bandSets) target['_ScoreBandSets'] = data.bandSets;
-        if (data.bands) target['_ScoreBands'] = data.bands;
-        if (data.timeWindows) target['_TimeWindows'] = data.timeWindows;
-        if (data.relatedEntities) target['_ModelRelatedEntities'] = data.relatedEntities;
-        if (data.factors) target['_Factors'] = data.factors;
-        if (data.modelFactors) target['_ModelFactors'] = data.modelFactors;
+        if (data.models) target['_scoreModels'] = data.models;
+        if (data.bandSets) target['_scoreBandSets'] = data.bandSets;
+        if (data.bands) target['_scoreBands'] = data.bands;
+        if (data.timeWindows) target['_timeWindows'] = data.timeWindows;
+        if (data.relatedEntities) target['_modelRelatedEntities'] = data.relatedEntities;
+        if (data.factors) target['_factors'] = data.factors;
+        if (data.modelFactors) target['_modelFactors'] = data.modelFactors;
     }
 
     public triggerNotifyDataChange(config: BaseEnginePropertyConfig, data: unknown[]): void {
@@ -354,7 +354,7 @@ describe('SonarEngineBase', () => {
             new BaseEnginePropertyConfig({
                 Type: 'entity',
                 EntityName: SONAR_CACHED_ENTITY_NAMES.ScoreModels,
-                PropertyName: '_ScoreModels',
+                PropertyName: '_scoreModels',
             }),
             updatedModels,
         );

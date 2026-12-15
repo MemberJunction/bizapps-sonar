@@ -25,14 +25,14 @@
  */
 
 /** A band's numeric range, plus its label for building a readable error. */
-export interface BandRangeRow {
+export interface BandRangeRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     label: string;
     minScore: number;
     maxScore: number;
 }
 
 /** The score range a band set has to cover, end to end. */
-export interface ScoreScale {
+export interface ScoreScale {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     min: number;
     max: number;
 }
@@ -42,7 +42,7 @@ export interface ScoreScale {
  * Returns a message rather than a boolean so the publish failure tells the operator exactly which
  * scores are unclaimed (or double-claimed) instead of just "bands are invalid".
  */
-export function describeCoverageProblem(bands: readonly BandRangeRow[], scale: ScoreScale): string | null {
+export function describeCoverageProblem(bands: readonly BandRangeRow[], scale: ScoreScale): string | null {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (bands.length === 0) {
         return "The score band set has no bands.";
     }

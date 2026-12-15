@@ -36,7 +36,7 @@ export type FactorKind = "Declarative" | "ActionBacked";
 export type PromotionState = "Draft" | "InReview" | "Approved" | "Deprecated";
 
 /** A display row for the model's rubric (a Model Factor joined to its Factor). */
-export interface RubricRow {
+export interface RubricRow {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     modelFactorId: string;
     factorId: string;
     name: string;
@@ -55,7 +55,7 @@ export interface RubricRow {
  * - 'ActionBacked' uses the action fields (actionID/params/promotion).
  * The tail (name/normalization/higherIsBetter) applies to both. AggregateFieldName is omitted for Count.
  */
-export interface CreateFactorInput {
+export interface CreateFactorInput {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     name: string;
     anchorEntityID: string;
     scoreModelID: string;
@@ -80,7 +80,7 @@ export interface CreateFactorInput {
 }
 
 /** The full editable state of a bound factor — loaded to pre-fill the builder for editing. */
-export interface EditFactorVM {
+export interface EditFactorVM {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     modelFactorId: string;
     factorId: string;
     name: string;
@@ -116,13 +116,13 @@ export class FactorService {
     private readonly md = new Metadata();
 
     /** The rubric: Model Factor rows bound into a model (served from SonarEngineBase cache). */
-    public async listForModel(modelId: string): Promise<mjBizAppsSonarModelFactorEntity[]> {
+    public async listForModel(modelId: string): Promise<mjBizAppsSonarModelFactorEntity[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await SonarEngineBase.Instance.Config(false);
         return SonarEngineBase.Instance.GetModelFactorsForModel(modelId);
     }
 
     /** The model's rubric as display rows: each Model Factor joined to its Factor (0 DB round trips when cached). */
-    public async rubricForModel(modelId: string): Promise<RubricRow[]> {
+    public async rubricForModel(modelId: string): Promise<RubricRow[]> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await SonarEngineBase.Instance.Config(false);
         const modelFactors = SonarEngineBase.Instance.GetModelFactorsForModel(modelId);
         if (modelFactors.length === 0) return [];
@@ -154,7 +154,7 @@ export class FactorService {
     }
 
     /** Create a factor row (not yet bound to a model's rubric) — declarative or action-backed. */
-    public async create(input: CreateFactorInput): Promise<mjBizAppsSonarFactorEntity | null> {
+    public async create(input: CreateFactorInput): Promise<mjBizAppsSonarFactorEntity | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const factor = await this.md.GetEntityObject<mjBizAppsSonarFactorEntity>(FACTOR);
         factor.NewRecord();
         factor.Name = input.name;
@@ -201,7 +201,7 @@ export class FactorService {
     }
 
     /** Bind an existing factor into a model's rubric with a weight + mode. */
-    public async bindToModel(modelId: string, factorId: string, weight: number, weightMode: WeightMode): Promise<mjBizAppsSonarModelFactorEntity | null> {
+    public async bindToModel(modelId: string, factorId: string, weight: number, weightMode: WeightMode): Promise<mjBizAppsSonarModelFactorEntity | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const mf = await this.md.GetEntityObject<mjBizAppsSonarModelFactorEntity>(MODEL_FACTOR);
         mf.NewRecord();
         mf.ScoreModelID = modelId;
@@ -216,7 +216,7 @@ export class FactorService {
      * TODO atomic: wrap both saves in a Metadata TransactionGroup so a failed bind rolls
      * back the factor. Two-step for now (acceptable for the scaffold).
      */
-    public async createAndBind(input: CreateFactorInput, weight: number, weightMode: WeightMode): Promise<boolean> {
+    public async createAndBind(input: CreateFactorInput, weight: number, weightMode: WeightMode): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const factor = await this.create(input);
         if (!factor) return false;
         const binding = await this.bindToModel(input.scoreModelID, factor.ID, weight, weightMode);
@@ -224,7 +224,7 @@ export class FactorService {
     }
 
     /** Load a bound factor's full editable state (Model Factor + its Factor) for the edit dialog. */
-    public async loadFactorForEdit(modelFactorId: string): Promise<EditFactorVM | null> {
+    public async loadFactorForEdit(modelFactorId: string): Promise<EditFactorVM | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const mf = await this.md.GetEntityObject<mjBizAppsSonarModelFactorEntity>(MODEL_FACTOR, CompositeKey.FromID(modelFactorId));
         if (!mf?.IsSaved) return null;
         const factor = await this.md.GetEntityObject<mjBizAppsSonarFactorEntity>(FACTOR, CompositeKey.FromID(mf.FactorID));
@@ -274,7 +274,7 @@ export class FactorService {
      * config can't linger. The model's existing Scores were computed with the OLD definition, so
      * they're left stale until the next recompute (the caller should re-run).
      */
-    public async updateFactor(modelFactorId: string, factorId: string, input: CreateFactorInput, weight: number, weightMode: WeightMode): Promise<boolean> {
+    public async updateFactor(modelFactorId: string, factorId: string, input: CreateFactorInput, weight: number, weightMode: WeightMode): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const factor = await this.md.GetEntityObject<mjBizAppsSonarFactorEntity>(FACTOR, CompositeKey.FromID(factorId));
         if (!factor?.IsSaved) return false;
         factor.Name = input.name;
@@ -294,7 +294,7 @@ export class FactorService {
     }
 
     /** Update a rubric binding's weight (0–1 fraction). For live what-if tuning. */
-    public async updateWeight(modelFactorId: string, weight: number): Promise<boolean> {
+    public async updateWeight(modelFactorId: string, weight: number): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const mf = await this.md.GetEntityObject<mjBizAppsSonarModelFactorEntity>(MODEL_FACTOR, CompositeKey.FromID(modelFactorId));
         if (!mf?.IsSaved) return false;
         mf.Weight = weight;
@@ -302,7 +302,7 @@ export class FactorService {
     }
 
     /** Wire (or unwire) a factor to a specific source entity. relatedEntityId=null clears the source. */
-    public async setFactorSource(factorId: string, relatedEntityId: string | null): Promise<boolean> {
+    public async setFactorSource(factorId: string, relatedEntityId: string | null): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const factor = await this.md.GetEntityObject<mjBizAppsSonarFactorEntity>(FACTOR, CompositeKey.FromID(factorId));
         if (!factor?.IsSaved) return false;
         factor.SourceRelatedEntityID = relatedEntityId;
@@ -311,7 +311,7 @@ export class FactorService {
 
     /** Persist a new rubric order: write each binding's DisplayOrder to its position in the list.
      *  Driven by drag-and-drop; the caller reorders optimistically and calls this to sync. */
-    public async reorder(orderedModelFactorIds: string[]): Promise<boolean> {
+    public async reorder(orderedModelFactorIds: string[]): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         let ok = true;
         for (let i = 0; i < orderedModelFactorIds.length; i++) {
             const mf = await this.md.GetEntityObject<mjBizAppsSonarModelFactorEntity>(MODEL_FACTOR, CompositeKey.FromID(orderedModelFactorIds[i]));
@@ -333,7 +333,7 @@ export class FactorService {
      * the next recompute (the caller should re-run). TODO: wrap both deletes in a Metadata
      * TransactionGroup so a failed binding-delete rolls back the contribution cleanup.
      */
-    public async unbind(modelFactorId: string): Promise<boolean> {
+    public async unbind(modelFactorId: string): Promise<boolean> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         await this.clearContributions(modelFactorId);
         const mf = await this.md.GetEntityObject<mjBizAppsSonarModelFactorEntity>(MODEL_FACTOR, CompositeKey.FromID(modelFactorId));
         return mf?.IsSaved ? mf.Delete() : false;

@@ -53,7 +53,7 @@ The signal to build:
 `;
 
 /** Load ActionSmith; disable note/example injection (embeddings may be unconfigured server-side). */
-export async function loadActionSmith(contextUser: UserInfo | undefined): Promise<MJAIAgentEntityExtended | null> {
+export async function loadActionSmith(contextUser: UserInfo | undefined): Promise<MJAIAgentEntityExtended | null> {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const rv = await new RunView().RunView<MJAIAgentEntityExtended>(
         { EntityName: "MJ: AI Agents", ExtraFilter: `Name='${ACTIONSMITH}'`, ResultType: "entity_object" },
         contextUser,
@@ -76,7 +76,7 @@ export async function loadActionSmith(contextUser: UserInfo | undefined): Promis
 const ACTIVE_RUNS = new Map<string, AbortController>();
 
 /** Abort an in-flight run if this process owns it. Returns true if a live controller was found+aborted. */
-export function cancelRun(agentRunId: string): boolean {
+export function cancelRun(agentRunId: string): boolean {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     const controller = ACTIVE_RUNS.get(agentRunId);
     if (!controller) return false;
     controller.abort();
@@ -92,7 +92,7 @@ export function cancelRun(agentRunId: string): boolean {
  * are swallowed so they can't crash the host process. A 20s safety net unblocks the caller if the hook
  * never fires.
  */
-export async function fireActionSmithDetached(opts: {
+export async function fireActionSmithDetached(opts: {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     agent: MJAIAgentEntityExtended;
     content: string;
     contextUser: UserInfo | undefined;

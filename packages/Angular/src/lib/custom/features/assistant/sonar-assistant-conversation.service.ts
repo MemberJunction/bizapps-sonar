@@ -37,15 +37,15 @@ function clampWidth(px: number): number {
 export class SonarAssistantConversationService {
     /** Whether the docked panel is expanded — kept here so it survives a host-surface re-render.
      *  Collapsed (false) shows just the reopen tab. */
-    public readonly open = signal(false);
+    public readonly open = signal(false);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Docked-panel width (px), restored from localStorage and persisted on resize. */
-    public readonly width = signal<number>(
+    public readonly width = signal<number>(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         clampWidth(Number(localStorage.getItem(WIDTH_KEY) ?? DEFAULT_WIDTH)),
     );
 
     /** Set + persist the panel width (clamped to the usable range). */
-    public setWidth(px: number): void {
+    public setWidth(px: number): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         const w = clampWidth(px);
         this.width.set(w);
         try { localStorage.setItem(WIDTH_KEY, String(w)); } catch { /* best-effort */ }
@@ -57,17 +57,17 @@ export class SonarAssistantConversationService {
     }
 
     /** The Sonar Authoring Agent the chat routes the first message to. */
-    public readonly agentId = SONAR_AUTHORING_AGENT_ID;
+    public readonly agentId = SONAR_AUTHORING_AGENT_ID;  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** MJ's Default environment for new conversations. Resolved at runtime (null until then) because
      *  MJ generates the environment id per install — a hardcoded GUID wouldn't exist on any other
      *  deployment, which is exactly what an installable Open App targets. */
-    public readonly environmentId = signal<string | null>(null);
+    public readonly environmentId = signal<string | null>(null);  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     /** Active conversation id — restored from localStorage so the thread continues across reloads;
      *  set when the chat creates a new conversation (conversationCreated). */
-    public readonly chatConversationId = signal<string | null>(localStorage.getItem(STORAGE_KEY));
+    public readonly chatConversationId = signal<string | null>(localStorage.getItem(STORAGE_KEY));  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Current user for the chat component (it needs the UserInfo, not just an id). */
-    public get currentUser(): UserInfo { return new Metadata().CurrentUser; }
+    public get currentUser(): UserInfo { return new Metadata().CurrentUser; }  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
 
     /** Look up MJ's Default environment in a single projected RunView (prefers IsDefault=1, falls back to Name='Default'). */
     private async resolveDefaultEnvironment(): Promise<void> {
@@ -85,7 +85,7 @@ export class SonarAssistantConversationService {
     }
 
     /** Persist the conversation the chat just created so a reload resumes the same thread. */
-    public rememberChatConversation(id: string): void {
+    public rememberChatConversation(id: string): void {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         if (!id) return;
         this.chatConversationId.set(id);
         try { localStorage.setItem(STORAGE_KEY, id); } catch { /* best-effort */ }

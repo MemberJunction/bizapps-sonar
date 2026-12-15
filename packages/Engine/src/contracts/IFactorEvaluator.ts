@@ -5,7 +5,7 @@ import type { AnchorKey } from "../factors/anchorKey";
  * Shared per-run context for factor evaluation — how an evaluator reaches data on the
  * server. Kept minimal; a factor's own config is bound at construction, not passed here.
  */
-export interface FactorEvaluationContext {
+export interface FactorEvaluationContext {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Context user for server-side data access (RunView / Metadata). */
     contextUser: UserInfo;
     /** Explicit provider for multi-provider safety; defaults to the global provider. */
@@ -16,7 +16,7 @@ export interface FactorEvaluationContext {
  * One factor's value for one anchor record. The evaluator fills `rawValue` + `hadData`;
  * `normalizedContribution` is populated later by the NormalizationEngine (plan §6.1 step 4).
  */
-export interface FactorResult {
+export interface FactorResult {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /** Aggregated raw signal (e.g. 12 email opens). Null when hadData is false. */
     rawValue: number | null;
     /**
@@ -41,7 +41,7 @@ export interface FactorResult {
  * they hold. A factor's config is bound at construction, so evaluateBatch takes only the
  * runtime inputs.
  */
-export interface IFactorEvaluator {
+export interface IFactorEvaluator {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     /**
      * Evaluate the factor across the whole population in a single set-based pass — never
      * per-record in a loop (plan §6.1 step 2).

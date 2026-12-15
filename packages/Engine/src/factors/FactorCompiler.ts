@@ -50,7 +50,7 @@ export type FactorReadPath = "compiled" | "runview";
 /** One hop of a `ModelRelatedEntity.RelationshipPath`: the FK column(s) to follow toward the anchor.
  *  A single-column FK names one; a COMPOSITE FK names all its columns. `entity` (the join target's
  *  name) is optional/informational — the target + its full column bundle are derived from FK metadata. */
-export interface RelationshipHop {
+export interface RelationshipHop {  // case-violation-ok-legacy-back-compat: Legacy exported type contract (>14d) — renaming breaks consumers
     fks: string[];
     entity?: string;
 }
@@ -60,7 +60,7 @@ export interface RelationshipHop {
  * null → no path (single-hop). Anything else must be a JSON array of `{ fk }` objects; malformed
  * config throws rather than silently degrading to single-hop. Pure + unit-testable.
  */
-export function parseRelationshipPath(raw: string | null): RelationshipHop[] {
+export function parseRelationshipPath(raw: string | null): RelationshipHop[] {  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     if (!raw || raw.trim() === "" || raw.trim() === "[]") {
         return [];
     }
@@ -120,7 +120,7 @@ const MAX_AUTO_PATH_DEPTH = 5;
  *   - ambiguous (≥2 shortest paths) → throw, require explicit RelationshipPath.
  * Pure over the entity list (no metadata I/O), so directly unit-testable.
  */
-export function findAutoPathHops(
+export function findAutoPathHops(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
     entities: FkGraphEntity[],
     anchorEntityID: string,
     leafEntityID: string,
@@ -210,7 +210,7 @@ export class FactorCompiler {
         private readonly readPath: FactorReadPath = "compiled",
     ) {}
 
-    public async compile(
+    public async compile(  // case-violation-ok-legacy-back-compat: Legacy public API (>14d) — preserved for backwards compatibility
         factor: mjBizAppsSonarFactorEntity,
         contextUser: UserInfo,
     ): Promise<IFactorEvaluator> {
