@@ -120,6 +120,115 @@
         "primaryKey": {
           "ID": "4CAA1889-FC90-4C67-8049-2C72AF05FE20"
         }
+      },
+      {
+        "fields": {
+          "ApplicationID": "@parent:ID",
+          "Name": "SonarPortfolioHealthWidget",
+          "Namespace": "Sonar/Widgets",
+          "Version": "1.0.0",
+          "Title": "Portfolio Health",
+          "Description": "Score band distribution, average health score, and at-risk share across active Sonar scoring models.",
+          "Type": "Widget",
+          "Status": "Published",
+          "ApprovalStatus": "Approved",
+          "ExecutionMode": "Compiled",
+          "DriverClass": "SonarPortfolioHealthWidget",
+          "Icon": "fa-solid fa-layer-group",
+          "Category": "Portfolio & Health",
+          "SupportedSurfaces": "home,dashboard,desktop-widget",
+          "Specification": {
+            "name": "SonarPortfolioHealthWidget",
+            "namespace": "Sonar/Widgets",
+            "version": "1.0.0",
+            "title": "Portfolio Health",
+            "description": "Score band distribution, average health score, and at-risk share across active Sonar scoring models.",
+            "type": "widget",
+            "driverClass": "SonarPortfolioHealthWidget",
+            "defaultColSpan": 6,
+            "supportedSurfaces": [
+              "home",
+              "dashboard",
+              "desktop-widget"
+            ]
+          }
+        },
+        "primaryKey": {
+          "ID": "A8D42609-0722-4697-9806-145594B36108"
+        }
+      },
+      {
+        "fields": {
+          "ApplicationID": "@parent:ID",
+          "Name": "SonarActiveModelsWidget",
+          "Namespace": "Sonar/Widgets",
+          "Version": "1.0.0",
+          "Title": "Scoring Models",
+          "Description": "Overview of Sonar scoring models, lifecycle statuses, signal counts, and latest recompute run health.",
+          "Type": "Widget",
+          "Status": "Published",
+          "ApprovalStatus": "Approved",
+          "ExecutionMode": "Compiled",
+          "DriverClass": "SonarActiveModelsWidget",
+          "Icon": "fa-solid fa-sliders",
+          "Category": "Models & Governance",
+          "SupportedSurfaces": "home,dashboard,mobile,tray",
+          "Specification": {
+            "name": "SonarActiveModelsWidget",
+            "namespace": "Sonar/Widgets",
+            "version": "1.0.0",
+            "title": "Scoring Models",
+            "description": "Overview of Sonar scoring models, lifecycle statuses, signal counts, and latest recompute run health.",
+            "type": "widget",
+            "driverClass": "SonarActiveModelsWidget",
+            "defaultColSpan": 6,
+            "supportedSurfaces": [
+              "home",
+              "dashboard",
+              "mobile",
+              "tray"
+            ]
+          }
+        },
+        "primaryKey": {
+          "ID": "9434F528-0AE5-414E-8106-E327CBB2F505"
+        }
+      },
+      {
+        "fields": {
+          "ApplicationID": "@parent:ID",
+          "Name": "SonarRecentMoversWidget",
+          "Namespace": "Sonar/Widgets",
+          "Version": "1.0.0",
+          "Title": "Score Movers",
+          "Description": "Biggest recent score drops and gains across Sonar scoring models since the last recompute.",
+          "Type": "Widget",
+          "Status": "Published",
+          "ApprovalStatus": "Approved",
+          "ExecutionMode": "Compiled",
+          "DriverClass": "SonarRecentMoversWidget",
+          "Icon": "fa-solid fa-chart-line",
+          "Category": "Engagement & Trends",
+          "SupportedSurfaces": "home,dashboard,desktop-widget",
+          "Specification": {
+            "name": "SonarRecentMoversWidget",
+            "namespace": "Sonar/Widgets",
+            "version": "1.0.0",
+            "title": "Score Movers",
+            "description": "Biggest recent score drops and gains across Sonar scoring models since the last recompute.",
+            "type": "widget",
+            "driverClass": "SonarRecentMoversWidget",
+            "defaultColSpan": 6,
+            "supportedSurfaces": [
+              "home",
+              "dashboard",
+              "desktop-widget"
+            ]
+          }
+        },
+        "primaryKey": {
+          "ID": "07559AED-70C2-4953-A415-6F918B82480D"
+        }
       }
     ]
   },
