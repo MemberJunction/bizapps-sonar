@@ -18,6 +18,9 @@ import './lib/custom/custom-forms.module';
 // Import pluggable dashboard widgets (triggers @RegisterClass(BaseDashboardPart, ...))
 import { LoadSonarActiveAlertsWidget } from './lib/widgets/sonar-active-alerts-widget.component';
 import { LoadSonarSignalHealthWidget } from './lib/widgets/sonar-signal-health-widget.component';
+import { LoadSonarPortfolioHealthWidget } from './lib/widgets/sonar-portfolio-health-widget.component';
+import { LoadSonarActiveModelsWidget } from './lib/widgets/sonar-active-models-widget.component';
+import { LoadSonarRecentMoversWidget } from './lib/widgets/sonar-recent-movers-widget.component';
 import { LoadMJCharts } from '@memberjunction/ng-charts';
 
 // Import class registrations manifest
@@ -37,4 +40,7 @@ export function LoadSonarClient(): void {
     LoadMJCharts();
     LoadSonarActiveAlertsWidget();
     LoadSonarSignalHealthWidget();
+    LoadSonarPortfolioHealthWidget();
+    LoadSonarActiveModelsWidget();
+    LoadSonarRecentMoversWidget();
 }

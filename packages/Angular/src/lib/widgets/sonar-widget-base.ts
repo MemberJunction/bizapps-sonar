@@ -84,6 +84,81 @@ export function quoteSqlString(value: string): string {
 }
 
 /**
+ * Normalizes a UUID/identifier for case-insensitive Map keying.
+ */
+export function normalizeSonarUuid(value: string | null | undefined): string {
+    return value ? value.trim().toLowerCase() : '';
+}
+
+/**
+ * Parses a Date or ISO timestamp string into epoch milliseconds, returning `0` when invalid.
+ */
+export function parseSonarTimestampMs(raw: Date | string | null | undefined): number {
+    if (raw instanceof Date) {
+        const ms = raw.getTime();
+        return Number.isFinite(ms) ? ms : 0;
+    }
+    if (typeof raw === 'string' && raw.trim().length > 0) {
+        const parsed = new Date(raw).getTime();
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+    return 0;
+}
+
+/**
+ * Formats an epoch timestamp relative to `nowMs` for compact widget feeds.
+ */
+export function formatSonarRelativeTime(occurredMs: number, nowMs: number): string {
+    if (occurredMs <= 0) {
+        return 'Never';
+    }
+    const diffMs = Math.max(0, nowMs - occurredMs);
+    const diffMinutes = Math.floor(diffMs / 60_000);
+    if (diffMinutes < 1) {
+        return 'Just now';
+    }
+    if (diffMinutes < 60) {
+        return `${diffMinutes}m ago`;
+    }
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) {
+        return `${diffHours}h ago`;
+    }
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays < 30) {
+        return `${diffDays}d ago`;
+    }
+    return new Date(occurredMs).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    });
+}
+
+/**
+ * Resolves a human-friendly display name for a scored anchor row, falling back to `fallbackId`.
+ */
+export function composeSonarAnchorDisplayName(
+    row: Record<string, string | number | null>,
+    nameField: string | null,
+    fallbackId: string,
+): string {
+    const pick = (key: string): string | null => {
+        const val = row[key];
+        if (val == null) return null;
+        const text = String(val).trim();
+        return text.length > 0 ? text : null;
+    };
+    const first = pick('FirstName');
+    const last = pick('LastName');
+    if (first && last) {
+        return `${first} ${last}`;
+    }
+    const named = nameField ? pick(nameField) : null;
+    return named ?? first ?? last ?? pick('Name') ?? pick('Email') ?? fallbackId;
+}
+
+/**
  * Shared token-only stylesheet for compiled Sonar dashboard widgets.
  * Uses only semantic `--mj-*` CSS custom properties (zero hardcoded color literals or decorative left borders).
  */
