@@ -2,7 +2,7 @@ import { ActionResultSimple, RunActionParams } from "@memberjunction/actions-bas
 import { BaseAction } from "@memberjunction/actions";
 import { SonarActionBase } from "./SonarActionBase";
 import { RegisterClass } from "@memberjunction/global";
-import { ACTIONSMITH, FACTOR_BRIEF, loadActionSmith, fireActionSmithDetached } from "./actionsmith.shared";
+import { ACTIONSMITH, loadActionSmithAndFactorBrief, fireActionSmithDetached } from "./actionsmith.shared";
 
 /**
  * Sonar: Start Factor Job — the ASYNC kickoff behind the Signal Studio. Fires ActionSmith on the Sonar
@@ -25,11 +25,13 @@ export class SonarStartFactorJobAction extends SonarActionBase {
         const context = this.getInput(params, "Context");
 
         try {
-            const agent = await loadActionSmith(params.ContextUser);
-            if (!agent) {
+            const { agent, content } = await loadActionSmithAndFactorBrief(
+                { description, context: context ?? undefined },
+                params.ContextUser,
+            );
+            if (!agent || !content) {
                 return this.fail(params, "NOT_FOUND", `'${ACTIONSMITH}' agent not found in this environment.`);
             }
-            const content = `${FACTOR_BRIEF}${description}${context ? `\n\nContext (anchor + available sources):\n${context}` : ""}`;
             const agentRunId = await fireActionSmithDetached({ agent, content, contextUser: params.ContextUser });
             if (!agentRunId) {
                 return this.fail(params, "ERROR", "The job didn't start (no run id was produced).");

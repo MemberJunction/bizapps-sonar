@@ -1,56 +1,108 @@
 import { RunView, UserInfo } from "@memberjunction/core";
 import { AgentRunner } from "@memberjunction/ai-agents";
 import { MJAIAgentEntityExtended } from "@memberjunction/ai-core-plus";
+import { TemplateEngineServer } from "@memberjunction/templates";
 
 /** The stock code-writing agent, reused untouched across the factor-authoring actions. */
 export const ACTIONSMITH = "ActionSmith";
 
-/** The Sonar Factor-Action BRIEF — the only Sonar-specific input. Constrains ActionSmith's output to the
- *  per-anchor factor shape so the engine can run it. Shared by the commission + refine kickoffs. */
-export const FACTOR_BRIEF = `You are authoring a SONAR FACTOR-ACTION — a scoring signal evaluated ONCE PER ANCHOR
-RECORD, not a generic action. The action you create MUST conform to this shape so the Sonar scoring
-engine can run it:
+/** Declarative `MJ: AI Prompts` name for the unified Sonar factor-action authoring brief. */
+export const FACTOR_BRIEF_PROMPT_NAME = "Sonar Factor Action Brief";
 
-INPUT params (exactly these two): AnchorRecordID (string GUID — the record being scored) and AsOf
-(string ISO date/time — compute the signal as of this instant).
-OUTPUT params (exactly these two): Value (number — the raw signal for that one record; null = no data)
-and Explanation (string — a short human "why" for the score waterfall).
+const AI_PROMPTS_ENTITY = "MJ: AI Prompts";
+const TEMPLATE_CONTENTS_ENTITY = "MJ: Template Contents";
 
-ANCHOR CONTRACT (read this before you write a single Load): AnchorRecordID is the PRIMARY KEY of the
-ANCHOR ENTITY named in the Context below — nothing else. Your code MUST start from that anchor entity
-(load it by AnchorRecordID). To reach any related data, follow a foreign key FROM the anchor: query the
-child entity with RunView where its link field equals AnchorRecordID. NEVER Load a different entity by
-AnchorRecordID — only the anchor entity is keyed by it; every other entity has its own key and links back
-via an FK (e.g. a PersonID column), so loading it by AnchorRecordID silently misses and returns null for
-every record. The Context lists the anchor and each related entity's link field + columns — use those
-exact names; do not invent an entity or assume how it joins.
+interface PromptLookupRow {
+    ID: string;
+    TemplateID: string | null;
+}
 
-The code computes the signal for the given AnchorRecordID as of AsOf — per record, never population-wide.
-DECLARATIVE-FIRST: only build custom code for signals plain SQL can't express (streaks, decay, sentiment,
-cross-source ratios); a simple count/sum/avg should be a declarative factor instead.
-Include a Sonar FactorActionContract: measures (one sentence), reads (entities), output { unit?, min?,
-max?, higherIsBetter }, cost { deterministic, externalCalls, expensive }.
-Persist as Type='Runtime', CodeApprovalStatus='Pending' — a human reviews the code before it scores.
+interface TemplateContentRow {
+    ID: string;
+    TemplateText: string | null;
+}
 
-SANDBOX API — the only data/AI access available to the code is the injected \`utilities\` object:
-- utilities.entity.Load(entityName, id) and utilities.rv.RunView({ EntityName, ExtraFilter, ... }) for data.
-- utilities.ai.ExecutePrompt({ PromptName | PromptID, Variables }) for LLM calls. It returns
-  { Success, Response, ErrorMessage, ModelUsed, TokensUsed }. CRITICAL: \`Response\` is the prompt's
-  PARSED result — an OBJECT when the prompt emits structured output, or a raw STRING otherwise. NEVER
-  assume it's a string. Read the field you expect off the object, or coerce before any string op, e.g.
-  \`const text = typeof Response === 'string' ? Response : JSON.stringify(Response ?? '')\`. (Calling
-  \`.trim()\`/\`.match()\` directly on Response throws "trim is not a function" when it's an object.)
-- Check \`.Success\`/\`.ErrorMessage\` before using a result; on failure, return Value=null with the reason.
+/** Variables interpolated into the `Sonar Factor Action Brief` Nunjucks template. */
+export interface FactorBriefVariables {
+    /** Plain-English description of a new signal to author (commission / start-job flows). */
+    description?: string;
+    /** Optional anchor + related-entity context grounding a new signal. */
+    context?: string;
+    /** Name of an existing factor-action being refined (refine flow). */
+    existingSignalName?: string;
+    /** Reviewer feedback describing what to change (refine flow). */
+    feedback?: string;
+    /** Current JavaScript implementation of the signal being refined (refine flow). */
+    currentCode?: string;
+}
 
-SELF-TEST EFFICIENTLY (speed matters — these runs are watched):
-- When you self-test the code, run it on a SINGLE representative record. One pass proves it loads,
-  compiles, and returns the right shape; the human tests a full sample in the Studio afterward. Do NOT
-  self-test on many records.
-- If the SAME error recurs twice, STOP iterating — return your best code as-is. Re-running an identical
-  failing approach wastes cycles; a human (or a targeted refine) will resolve it faster.
+/** Load ActionSmith and the `Sonar Factor Action Brief` prompt metadata in one batched RunViews call. */
+async function loadActionSmithAndPromptRow(
+    contextUser: UserInfo | undefined,
+): Promise<{ agent: MJAIAgentEntityExtended | null; prompt: PromptLookupRow | null }> {
+    const escapedPromptName = FACTOR_BRIEF_PROMPT_NAME.replace(/'/g, "''");
+    const results = await new RunView().RunViews(
+        [
+            { EntityName: "MJ: AI Agents", ExtraFilter: `Name='${ACTIONSMITH}'`, ResultType: "entity_object" },
+            {
+                EntityName: AI_PROMPTS_ENTITY,
+                ExtraFilter: `Name='${escapedPromptName}'`,
+                Fields: ["ID", "TemplateID"],
+                MaxRows: 1,
+                ResultType: "simple",
+            },
+        ],
+        contextUser,
+    );
+    const agentRes = results[0];
+    const promptRes = results[1];
+    const agent = agentRes?.Success ? (agentRes.Results?.[0] as MJAIAgentEntityExtended | undefined) ?? null : null;
+    if (agent) {
+        agent.InjectNotes = false;
+        agent.InjectExamples = false;
+    }
+    const prompt = promptRes?.Success ? (promptRes.Results?.[0] as PromptLookupRow | undefined) ?? null : null;
+    return { agent, prompt };
+}
 
-The signal to build:
-`;
+/** Load the active template text for the `Sonar Factor Action Brief` prompt and render it via Nunjucks. */
+async function renderBriefFromPromptRow(
+    prompt: PromptLookupRow | null,
+    variables: FactorBriefVariables,
+    contextUser: UserInfo | undefined,
+): Promise<string> {
+    if (!prompt) {
+        throw new Error(`AI prompt '${FACTOR_BRIEF_PROMPT_NAME}' not found. Sync metadata/prompts/ before authoring factor actions.`);
+    }
+    if (!prompt.TemplateID) {
+        throw new Error(`AI prompt '${FACTOR_BRIEF_PROMPT_NAME}' has no linked template.`);
+    }
+    const escapedTemplateId = prompt.TemplateID.replace(/'/g, "''");
+    const contentRes = await new RunView().RunView<TemplateContentRow>(
+        {
+            EntityName: TEMPLATE_CONTENTS_ENTITY,
+            ExtraFilter: `TemplateID='${escapedTemplateId}'`,
+            Fields: ["ID", "TemplateText"],
+            OrderBy: "Priority ASC",
+            MaxRows: 1,
+            ResultType: "simple",
+        },
+        contextUser,
+    );
+    const templateText = contentRes.Success ? contentRes.Results?.[0]?.TemplateText ?? null : null;
+    if (!templateText) {
+        throw new Error(`AI prompt '${FACTOR_BRIEF_PROMPT_NAME}' template has no content row.`);
+    }
+    // Plain-text prompt handed to ActionSmith — disable HTML autoescaping so JS operators/quotes stay verbatim.
+    const rendered = await TemplateEngineServer.Instance.RenderTemplateSimple(templateText, variables, {
+        autoescape: false,
+        ContextUser: contextUser,
+    });
+    if (!rendered.Success || rendered.Output == null) {
+        throw new Error(`Failed to render '${FACTOR_BRIEF_PROMPT_NAME}': ${rendered.Message ?? "unknown template error"}`);
+    }
+    return rendered.Output;
+}
 
 /** Load ActionSmith; disable note/example injection (embeddings may be unconfigured server-side). */
 export async function loadActionSmith(contextUser: UserInfo | undefined): Promise<MJAIAgentEntityExtended | null> {
@@ -63,6 +115,47 @@ export async function loadActionSmith(contextUser: UserInfo | undefined): Promis
     agent.InjectNotes = false;
     agent.InjectExamples = false;
     return agent;
+}
+
+/**
+ * Load the declarative `Sonar Factor Action Brief` (`MJ: AI Prompts` + `MJ: Template Contents`) and
+ * render it with Nunjucks (`autoescape: false`). Used by all factor-authoring actions so the brief lives
+ * in a single metadata source of truth instead of duplicated TypeScript constants.
+ */
+export async function renderFactorBrief(
+    variables: FactorBriefVariables,
+    contextUser: UserInfo | undefined,
+): Promise<string> {
+    const escapedPromptName = FACTOR_BRIEF_PROMPT_NAME.replace(/'/g, "''");
+    const promptRes = await new RunView().RunView<PromptLookupRow>(
+        {
+            EntityName: AI_PROMPTS_ENTITY,
+            ExtraFilter: `Name='${escapedPromptName}'`,
+            Fields: ["ID", "TemplateID"],
+            MaxRows: 1,
+            ResultType: "simple",
+        },
+        contextUser,
+    );
+    const prompt = promptRes.Success ? promptRes.Results?.[0] ?? null : null;
+    return renderBriefFromPromptRow(prompt, variables, contextUser);
+}
+
+/**
+ * Load ActionSmith and render the `Sonar Factor Action Brief` prompt, batching the initial agent + prompt
+ * lookups into a single `RunViews` call. Returns `agent: null` if ActionSmith is unavailable so callers can
+ * preserve their `NOT_FOUND` response before touching template contents.
+ */
+export async function loadActionSmithAndFactorBrief(
+    variables: FactorBriefVariables,
+    contextUser: UserInfo | undefined,
+): Promise<{ agent: MJAIAgentEntityExtended | null; content: string | null }> {
+    const { agent, prompt } = await loadActionSmithAndPromptRow(contextUser);
+    if (!agent) {
+        return { agent: null, content: null };
+    }
+    const content = await renderBriefFromPromptRow(prompt, variables, contextUser);
+    return { agent, content };
 }
 
 /**
