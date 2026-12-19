@@ -86,6 +86,11 @@ foreign keys through MJ's entity metadata. If a `Payment` has no direct link to 
 `Invoice`, the compiler finds that path itself. Ambiguous or unreachable paths throw rather than guess, and
 `ModelRelatedEntity.RelationshipPath` is the override when you must disambiguate.
 
+When the signal's table has more than one foreign key to the anchor (an order line's `PersonID` and
+`ShipToPersonID`, both to People), end the path with a hop that names the one to use, for example
+`[{"fk":"PersonID"}]`. That last hop doesn't add a join. It must be the final hop, and it may only name
+columns that reference the anchor.
+
 Aggregations available: `Count`, `DistinctCount`, `Sum`, `Avg`, `Min`, `Max`, `Exists`, `Recency`.
 Window types: `Rolling`, `Calendar`, `AllTime`, `SinceEvent`, `RenewalRelative`.
 
