@@ -593,6 +593,9 @@ export class FactorCompiler {
      * The anchor key column(s) named by a RelationshipPath hop that lands on the anchor. Every column
      * the hop names must be an FK on `fromEntity` to the anchor; a single-column anchor needs exactly
      * one, a composite anchor one per anchor PK column (matched by RelatedEntityFieldName).
+     * A composite hop must name the columns of ONE foreign key: MJ field metadata doesn't group FK
+     * columns into constraints, so two composite FKs to the same anchor could be mixed and not caught
+     * here (resolveFkPairs has the same limit).
      */
     private resolveNamedAnchorKeyColumns(
         fromEntity: EntityInfo,
