@@ -229,43 +229,12 @@
                                                 </div>
                                             </div>
 
-                                            <div class="sonar-stack sonar-drill__why">
-                                                <div class="sonar-card__label">Why this score</div>
-                                                @if (loadingDrawer()) {
-                                                    <p class="sonar-faint" style="font-size:0.85rem">Loading breakdown…</p>
-                                                } @else if (contributions().length === 0) {
-                                                    <p class="sonar-faint" style="font-size:0.85rem">No contribution breakdown recorded for this score.</p>
-                                                } @else {
-                                                    @for (c of contributions(); track c.label) {
-                                                        <div class="sonar-calc sonar-calc--waterfall">
-                                                            <div class="sonar-calc__head">
-                                                                <span class="sonar-calc__label">
-                                                                    {{ c.label }}@if (!c.hadData) { <span class="sonar-faint">· no data</span> }
-                                                                </span>
-                                                                <span class="sonar-mono" [class.sonar-pos]="(c.percentOfTotal * sel.normalizedScore) >= 0.5" [class.sonar-faint]="(c.percentOfTotal * sel.normalizedScore) < 0.5">{{ (c.percentOfTotal * sel.normalizedScore) | number:'1.0-0' }} pts</span>
-                                                            </div>
-                                                            <div class="sonar-calc__chain sonar-mono">
-                                                                raw <strong class="sonar-ink">{{ c.rawValue }}</strong>
-                                                                → ranks <strong class="sonar-ink">{{ c.normalizedValue }}</strong> / 1.0 vs. the group
-                                                                <span class="sonar-faint">· {{ (c.percentOfTotal * 100) | number:'1.0-0' }}% of the score</span>
-                                                            </div>
-                                                            <span class="sonar-wf__track"><span class="sonar-wf__bar sonar-wf__bar--pos" [style.width.%]="c.percentOfTotal * 100"></span></span>
-                                                            @if (c.explanation) {
-                                                                <p class="sonar-calc__why" [title]="c.explanation"><i class="fa-solid fa-quote-left"></i> {{ c.explanation }}</p>
-                                                            }
-                                                        </div>
-                                                    }
-                                                    <p class="sonar-fb__hint">
-                                                        Each signal's <strong class="sonar-ink">points</strong> are its share of the score, so they
-                                                        add up to <strong class="sonar-ink">{{ sel.normalizedScore }} / 100</strong>. A signal earns
-                                                        a bigger share when the member ranks high on it (toward 1.0) and it carries more weight.
-                                                        @if (missingSignals().length > 0) {
-                                                            <br><span class="sonar-neg">⚠ No data for {{ missingSignals().join(', ') }}</span> — the engine
-                                                            counts {{ missingSignals().length === 1 ? 'it' : 'them' }} as 0, which drags the score down.
-                                                        }
-                                                    </p>
-                                                }
-                                            </div>
+                                            <sonar-score-breakdown class="sonar-drill__why"
+                                                [Contributions]="contributions()"
+                                                [Score]="sel.normalizedScore"
+                                                [MissingSignals]="missingSignals()"
+                                                [Loading]="loadingDrawer()">
+                                            </sonar-score-breakdown>
                                         </div>
                                     }
                                 </section>

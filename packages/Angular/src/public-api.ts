@@ -31,6 +31,8 @@ export { CLASS_REGISTRATIONS } from './lib/generated/class-registrations-manifes
 export { GeneratedFormsModule } from './lib/generated/generated-forms.module';
 export { CustomFormsModule } from './lib/custom/custom-forms.module';
 export * from './lib/widgets/index';
+// Record-level scores for any anchor entity — downstream apps wrap it in a form-panel contribution.
+export { SonarRecordScoresComponent } from './lib/custom/features/record-scores/sonar-record-scores.component';
 
 /**
  * Bootstrap function called during MJExplorer initialization.

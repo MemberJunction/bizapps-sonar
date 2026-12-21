@@ -1,0 +1,24 @@
+/* "Why this score" breakdown. The rules below moved here from the Engagement Manager stylesheet
+   so every surface that explains a score renders it identically. */
+
+:host { display: block; }
+
+.sonar-breakdown { gap: 0.75rem; }
+.sonar-breakdown__note { margin: 0; font-size: 0.85rem; }
+
+/* Contrast floor (WCAG AA): metadata + helper text here rides on --sonar-faint (≈ 2.8:1). Lift it
+   to --sonar-muted (≈ 4.6:1) so the breakdown stays legible in both themes. */
+.sonar-breakdown .sonar-faint,
+.sonar-breakdown .sonar-card__label { color: var(--sonar-muted) !important; }
+
+/* Per-factor calculation breakdown ("the math"). */
+.sonar-calc { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--sonar-border); border-radius: var(--sonar-radius-sm); background: var(--sonar-surface); }
+.sonar-calc__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sonar-calc__label { font-size: 0.85rem; font-weight: 600; color: var(--sonar-ink); }
+.sonar-calc__chain { font-size: 0.72rem; color: var(--sonar-muted); }
+/* The factor's human "why" (e.g. an LLM factor's reason), surfaced from the contribution's DetailJSON. */
+.sonar-calc__why {
+    margin: 0.5rem 0 0; font-size: 0.74rem; line-height: 1.4; color: var(--sonar-muted);
+    font-style: italic; display: flex; gap: 0.5rem;
+}
+.sonar-calc__why i { color: var(--sonar-faint); font-size: 0.66rem; margin-top: 0.25rem; flex-shrink: 0; }
