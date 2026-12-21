@@ -69,11 +69,14 @@ export class SonarRecordScoresComponent {
         return direction === "Up" ? "pos" : direction === "Down" ? "neg" : "faint";
     }
 
-    /** Load this record's scores and every breakdown in two round trips; the first card opens. */
+    /** Load this record's scores and every breakdown; the first card opens. */
     private async load(): Promise<void> {
         const token = ++this.loadToken;
         const entityId = this.resolveEntityId();
         if (!entityId || !this.recordId) {
+            // A read still in flight is now stale and its finally won't clear these, so clear them here.
+            this.Loading.set(false);
+            this.ErrorMessage.set(null);
             this.reset([]);
             return;
         }

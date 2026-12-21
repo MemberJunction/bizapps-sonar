@@ -147,4 +147,27 @@ describe('SonarRecordScoresComponent', () => {
         const fixture = await render(stub);
         expect(fixture.nativeElement.textContent).toContain('read failed');
     });
+
+    it('clears the spinner and a stale error when the record is cleared mid-read', async () => {
+        stubEntity(true);
+        let resolveRead: (scores: RecordScore[]) => void = () => undefined;
+        const stub: ScoreReadStub = {
+            scoresForRecord: vi.fn().mockRejectedValueOnce(new Error('first read failed')),
+            contributionsForScores: vi.fn().mockResolvedValue(new Map()),
+        };
+        const fixture = await render(stub);
+        const component = fixture.componentInstance;
+        expect(component.ErrorMessage()).toBe('first read failed');
+
+        stub.scoresForRecord.mockImplementationOnce(() => new Promise<RecordScore[]>((resolve) => (resolveRead = resolve)));
+        component.RecordID = 'R2';
+        expect(component.Loading()).toBe(true);
+        component.RecordID = null;
+        resolveRead([recordScore('S1', 'A', 63)]);
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect([component.Loading(), component.ErrorMessage(), component.Scores()]).toEqual([false, null, []]);
+        expect(fixture.nativeElement.textContent).not.toContain('Loading scores');
+    });
 });
