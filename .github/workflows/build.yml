@@ -67,7 +67,7 @@ jobs:
             mj-app.json >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
-  build-only:
+  build-reusable:
     needs: scope
     if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.relevant == 'true') }}
     uses: MemberJunction/mj-ci/.github/workflows/reusable-build-test.yml@eaeb98ceb5e39e116225bdacbbc6a7a2006f9b71 # v1.0.3
@@ -85,6 +85,40 @@ jobs:
     secrets:
       BIZAPPS_TURBO_TOKEN: ${{ github.event_name != 'pull_request' && secrets.BIZAPPS_TURBO_TOKEN || '' }}
       BIZAPPS_TURBO_SIGNATURE_KEY: ${{ github.event_name != 'pull_request' && secrets.BIZAPPS_TURBO_SIGNATURE_KEY || '' }}
+
+  # Local aggregator job so exact required check name `build-only` (protect-lts ruleset)
+  # reports cleanly whether build-reusable ran or was skipped by scope.
+  build-only:
+    needs: [scope, build-reusable]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report build-only status
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          BUILD_RESULT: ${{ needs.build-reusable.result }}
+        run: |
+          set -euo pipefail
+          echo "scope: ${SCOPE_RESULT}"
+          echo "build-reusable: ${BUILD_RESULT}"
+          if [ "$SCOPE_RESULT" = "cancelled" ]; then
+            echo "::error::scope was cancelled."
+            exit 1
+          fi
+          case "$BUILD_RESULT" in
+            success|skipped)
+              if [ "$BUILD_RESULT" = "skipped" ] && [ "$SCOPE_RESULT" != "success" ]; then
+                echo "::error::build-reusable was skipped even though scope result was '${SCOPE_RESULT}'."
+                exit 1
+              fi
+              echo "build-only passed (build-reusable=${BUILD_RESULT}, scope=${SCOPE_RESULT})."
+              ;;
+            *)
+              echo "::error::build-reusable ended with result '${BUILD_RESULT}'."
+              exit 1
+              ;;
+          esac
 
   # Checks unique to bizapps-sonar preserved alongside reusable-build-test.yml.
   sonar-guards:
