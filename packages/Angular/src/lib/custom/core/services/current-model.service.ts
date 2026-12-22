@@ -12,11 +12,24 @@ import { UserInfoEngine } from "@memberjunction/core-entities";
 export class CurrentModelService {
     private static readonly KEY = "sonar.currentModelId";
 
+    private preferencesLoaded = false;
+    private userDirty = false;
+    private readonly loadPromise: Promise<void>;
+
     /** The selected ScoreModel ID, or null when nothing is chosen yet. */
     public readonly modelId = signal<string | null>(this.read());
 
     /** Whether the models selector sidebar is expanded. */
     public readonly sidebarExpanded = signal<boolean>(true);
+
+    constructor() {
+        this.loadPromise = this.hydratePreferences();
+    }
+
+    /** Resolves once UserInfoEngine has loaded and any saved selection has been hydrated. */
+    public EnsureLoaded(): Promise<void> {
+        return this.loadPromise;
+    }
 
     /** Toggle the models sidebar. */
     public toggleSidebar(): void {
@@ -35,7 +48,31 @@ export class CurrentModelService {
 
     /** Select a model (or clear). Persists across reloads and workspaces via UserInfoEngine. */
     public select(id: string | null): void {
+        this.userDirty = true;
         this.modelId.set(id);
+        if (this.preferencesLoaded) {
+            this.persist(id);
+        }
+    }
+
+    private async hydratePreferences(): Promise<void> {
+        try {
+            await UserInfoEngine.Instance.Config(false);
+        } catch {
+            // UserInfoEngine unavailable (uninitialized / SSR / tests) — keep in-memory selection.
+        }
+        this.preferencesLoaded = true;
+        if (this.userDirty) {
+            this.persist(this.modelId());
+        } else {
+            const stored = this.read();
+            if (stored !== null) {
+                this.modelId.set(stored);
+            }
+        }
+    }
+
+    private persist(id: string | null): void {
         try {
             UserInfoEngine.Instance.SetSettingDebounced(CurrentModelService.KEY, id ?? "");
         } catch {

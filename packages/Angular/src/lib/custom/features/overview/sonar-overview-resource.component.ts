@@ -126,11 +126,45 @@ export class SonarOverviewResourceComponent extends BaseResourceComponent {
      *  action card below has its own adjustable window). Loaded alongside the trend. */
     public readonly flows = signal<BandFlow[]>([]);
 
+    private preferencesLoaded = false;
+    private heroViewDirty = false;
+
     /** Which hero lens is showing. Hydrated from UserInfoEngine so the preference sticks across Web & Desktop. */
-    public readonly heroView = signal<HeroView>(this.readHeroViewPreference());
+    public readonly heroView = signal<HeroView>(this.readHeroViewPreference() ?? "insight");
+
+    private readonly preferencesLoadPromise: Promise<void> = this.hydrateHeroViewPreference();
+
+    /** Resolves once UserInfoEngine has loaded and the hero-view preference has been hydrated. */
+    public EnsurePreferencesLoaded(): Promise<void> {
+        return this.preferencesLoadPromise;
+    }
 
     public setHeroView(view: HeroView): void {
+        this.heroViewDirty = true;
         this.heroView.set(view);
+        if (this.preferencesLoaded) {
+            this.persistHeroView(view);
+        }
+    }
+
+    private async hydrateHeroViewPreference(): Promise<void> {
+        try {
+            await UserInfoEngine.Instance.Config(false);
+        } catch {
+            // UserInfoEngine unavailable — keep in-memory preference.
+        }
+        this.preferencesLoaded = true;
+        if (this.heroViewDirty) {
+            this.persistHeroView(this.heroView());
+        } else {
+            const stored = this.readHeroViewPreference();
+            if (stored !== null) {
+                this.heroView.set(stored);
+            }
+        }
+    }
+
+    private persistHeroView(view: HeroView): void {
         try {
             UserInfoEngine.Instance.SetSettingDebounced(HERO_VIEW_KEY, view);
         } catch {
@@ -138,14 +172,14 @@ export class SonarOverviewResourceComponent extends BaseResourceComponent {
         }
     }
 
-    private readHeroViewPreference(): HeroView {
+    private readHeroViewPreference(): HeroView | null {
         try {
             const stored = UserInfoEngine.Instance.GetSetting(HERO_VIEW_KEY);
             if (stored === "insight" || stored === "flow" || stored === "mix") return stored;
         } catch {
             // UserInfoEngine unavailable — fall through to default.
         }
-        return "insight";
+        return null;
     }
 
     // ── Action card: adjustable look-back window ────────────────────────────────
@@ -465,6 +499,7 @@ export class SonarOverviewResourceComponent extends BaseResourceComponent {
 
     private async hydrate(): Promise<void> {
         try {
+            await this.current.EnsureLoaded();
             const id = this.current.modelId();
             if (id) await this.loadModel(id);
         } finally {

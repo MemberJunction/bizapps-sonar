@@ -37,28 +37,17 @@ function clampWidth(px: number): number {
  */
 @Injectable({ providedIn: "root" })
 export class SonarAssistantConversationService {
+    private preferencesLoaded = false;
+    private widthDirty = false;
+    private conversationDirty = false;
+    private readonly loadPromise: Promise<void>;
+
     /** Whether the docked panel is expanded — kept here so it survives a host-surface re-render.
      *  Collapsed (false) shows just the reopen tab. */
     public readonly open = signal(false);
 
     /** Docked-panel width (px), restored from UserInfoEngine and persisted on resize. */
-    public readonly width = signal<number>(this.readWidth());
-
-    /** Set + persist the panel width (clamped to the usable range). */
-    public setWidth(px: number): void {
-        const w = clampWidth(px);
-        this.width.set(w);
-        try {
-            UserInfoEngine.Instance.SetSettingDebounced(WIDTH_KEY, String(w));
-        } catch {
-            // UserInfoEngine unavailable — in-memory width still works.
-        }
-    }
-
-    constructor() {
-        // Resolve the environment id at runtime rather than pinning a literal — see the field comment.
-        void this.resolveDefaultEnvironment();
-    }
+    public readonly width = signal<number>(this.readWidth() ?? DEFAULT_WIDTH);
 
     /** The Sonar Authoring Agent the chat routes the first message to. */
     public readonly agentId = SONAR_AUTHORING_AGENT_ID;
@@ -70,15 +59,80 @@ export class SonarAssistantConversationService {
      *  and workspaces; set when the chat creates a new conversation (conversationCreated). */
     public readonly chatConversationId = signal<string | null>(this.readConversationId());
 
+    constructor() {
+        this.loadPromise = this.hydratePreferences();
+        // Resolve the environment id at runtime rather than pinning a literal — see the field comment.
+        void this.resolveDefaultEnvironment();
+    }
+
+    /** Resolves once UserInfoEngine has loaded and any saved preferences have been hydrated. */
+    public EnsureLoaded(): Promise<void> {
+        return this.loadPromise;
+    }
+
+    /** Set + persist the panel width (clamped to the usable range). */
+    public setWidth(px: number): void {
+        const w = clampWidth(px);
+        this.widthDirty = true;
+        this.width.set(w);
+        if (this.preferencesLoaded) {
+            this.persistWidth(w);
+        }
+    }
+
     /** Current user for the chat component (it needs the UserInfo, not just an id). */
     public get currentUser(): UserInfo { return new Metadata().CurrentUser; }
 
-    private readWidth(): number {
+    private async hydratePreferences(): Promise<void> {
+        try {
+            await UserInfoEngine.Instance.Config(false);
+        } catch {
+            // UserInfoEngine unavailable — keep in-memory state.
+        }
+        this.preferencesLoaded = true;
+        if (this.widthDirty) {
+            this.persistWidth(this.width());
+        } else {
+            const storedWidth = this.readWidth();
+            if (storedWidth !== null) {
+                this.width.set(storedWidth);
+            }
+        }
+        if (this.conversationDirty) {
+            const currentId = this.chatConversationId();
+            if (currentId) {
+                this.persistConversationId(currentId);
+            }
+        } else {
+            const storedId = this.readConversationId();
+            if (storedId !== null) {
+                this.chatConversationId.set(storedId);
+            }
+        }
+    }
+
+    private persistWidth(w: number): void {
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(WIDTH_KEY, String(w));
+        } catch {
+            // UserInfoEngine unavailable — in-memory width still works.
+        }
+    }
+
+    private persistConversationId(id: string): void {
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(STORAGE_KEY, id);
+        } catch {
+            // UserInfoEngine unavailable — in-memory conversation id still works.
+        }
+    }
+
+    private readWidth(): number | null {
         try {
             const raw = UserInfoEngine.Instance.GetSetting(WIDTH_KEY);
-            return raw ? clampWidth(Number(raw)) : DEFAULT_WIDTH;
+            return raw ? clampWidth(Number(raw)) : null;
         } catch {
-            return DEFAULT_WIDTH;
+            return null;
         }
     }
 
@@ -109,11 +163,10 @@ export class SonarAssistantConversationService {
     /** Persist the conversation the chat just created so a reload resumes the same thread. */
     public rememberChatConversation(id: string): void {
         if (!id) return;
+        this.conversationDirty = true;
         this.chatConversationId.set(id);
-        try {
-            UserInfoEngine.Instance.SetSettingDebounced(STORAGE_KEY, id);
-        } catch {
-            // UserInfoEngine unavailable — in-memory conversation id still works.
+        if (this.preferencesLoaded) {
+            this.persistConversationId(id);
         }
     }
 }

@@ -83,6 +83,19 @@ export interface AnchorField { name: string; value: string }
 @Injectable({ providedIn: "root" })
 export class SonarFactorSmithService {
     private readonly actionIdCache = new Map<string, string>();
+    private preferencesLoaded = false;
+    private readonly localLabels = new Map<string, string>();
+    private labelCache: Record<string, string> = this.readStoredLabels();
+    private readonly loadPromise: Promise<void>;
+
+    constructor() {
+        this.loadPromise = this.hydrateLabels();
+    }
+
+    /** Resolves once UserInfoEngine has loaded and any saved job labels have been merged. */
+    public EnsureLoaded(): Promise<void> {
+        return this.loadPromise;
+    }
 
     /** Commission a signal: fire ActionSmith detached and return its AgentRunID to track. The signal is
      *  BOUND to `anchorEntityID` — we hand the agent that anchor's schema (entity + related sources + link
@@ -144,7 +157,10 @@ export class SonarFactorSmithService {
         ]);
         const inFlightRows = inFlightRes?.Success ? ((inFlightRes.Results ?? []) as AgentRunRow[]) : [];
         const failureRows = failuresRes?.Success ? ((failuresRes.Results ?? []) as FailedRunRow[]) : [];
-        const latestSteps = await this.batchLatestSteps(inFlightRows.map((r) => r.ID));
+        const [latestSteps] = await Promise.all([
+            this.batchLatestSteps(inFlightRows.map((r) => r.ID)),
+            this.loadPromise,
+        ]);
         const labels = this.labels();
 
         const inFlight: InFlightJob[] = inFlightRows.map((r) => ({
@@ -175,7 +191,10 @@ export class SonarFactorSmithService {
             ResultType: "simple",
         });
         const rows = res.Success ? res.Results ?? [] : [];
-        const latestSteps = await this.batchLatestSteps(rows.map((r) => r.ID));
+        const [latestSteps] = await Promise.all([
+            this.batchLatestSteps(rows.map((r) => r.ID)),
+            this.loadPromise,
+        ]);
         const labels = this.labels();
         return rows.map((r) => ({
             agentRunId: r.ID,
@@ -233,6 +252,7 @@ export class SonarFactorSmithService {
             ResultType: "simple",
         });
         const rows = res.Success ? res.Results ?? [] : [];
+        await this.loadPromise;
         const labels = this.labels();
         return rows.map((r) => ({
             agentRunId: r.ID,
@@ -514,7 +534,21 @@ export class SonarFactorSmithService {
     }
 
     // ---- per-user job labels (MJ: User Settings) ----
-    private labels(): Record<string, string> {
+    private async hydrateLabels(): Promise<void> {
+        try {
+            await UserInfoEngine.Instance.Config(false);
+        } catch {
+            // UserInfoEngine unavailable — keep in-memory labels.
+        }
+        const merged = this.mergeLocalLabels(this.readStoredLabels());
+        this.labelCache = merged;
+        this.preferencesLoaded = true;
+        if (this.localLabels.size > 0) {
+            this.persistLabels(merged);
+        }
+    }
+
+    private readStoredLabels(): Record<string, string> {
         try {
             const raw = UserInfoEngine.Instance.GetSetting(LABELS_KEY);
             if (!raw) return {};
@@ -525,9 +559,33 @@ export class SonarFactorSmithService {
         }
     }
 
+    private mergeLocalLabels(base: Record<string, string>): Record<string, string> {
+        if (this.localLabels.size === 0) return base;
+        const merged: Record<string, string> = { ...base };
+        for (const [runId, label] of this.localLabels) {
+            merged[runId] = label;
+        }
+        return merged;
+    }
+
+    private labels(): Record<string, string> {
+        const base = this.preferencesLoaded ? this.readStoredLabels() : this.labelCache;
+        return this.mergeLocalLabels(base);
+    }
+
     private rememberLabel(agentRunId: string, description: string): void {
-        const all = this.labels();
-        all[agentRunId] = description.length > 70 ? description.slice(0, 68) + "…" : description;
+        const formatted = description.length > 70 ? description.slice(0, 68) + "…" : description;
+        this.localLabels.set(agentRunId, formatted);
+        if (this.preferencesLoaded) {
+            const merged = this.labels();
+            this.labelCache = merged;
+            this.persistLabels(merged);
+        } else {
+            this.labelCache = { ...this.labelCache, [agentRunId]: formatted };
+        }
+    }
+
+    private persistLabels(all: Record<string, string>): void {
         try {
             UserInfoEngine.Instance.SetSettingDebounced(LABELS_KEY, JSON.stringify(all));
         } catch {
