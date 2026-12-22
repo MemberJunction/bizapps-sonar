@@ -86,6 +86,9 @@ export class SonarModelSidebarComponent implements OnInit {
     /** Total count of archived models (unfiltered, for the toggle badge). */
     public readonly archivedCount = computed(() => this.models().filter((m) => m.status === "Archived").length);
 
+    /** Tracks whether the user already picked a model during this component's lifetime. */
+    private pickedLocally = false;
+
     public ngOnInit(): void {
         void this.refresh();
     }
@@ -110,12 +113,22 @@ export class SonarModelSidebarComponent implements OnInit {
         this.models.set(rows);
         this.loaded.set(true);
 
-        // If nothing is selected yet, default to the first model so surfaces aren't empty.
-        if (!this.current.modelId() && rows.length > 0) this.pick(rows[0].id);
+        // Wait for UserInfoEngine preferences before deciding whether to default to rows[0],
+        // so cold-start never overwrites a saved model selection with the first row.
+        const hadModelBeforeHydrate = !!this.current.modelId();
+        await this.current.EnsureLoaded();
+        const currentId = this.current.modelId();
+        if (!currentId && rows.length > 0) {
+            this.pick(rows[0].id);
+        } else if (!hadModelBeforeHydrate && !this.pickedLocally && currentId) {
+            // Saved model hydrated asynchronously after host ngOnInit — notify host without re-persisting.
+            this.select.emit(currentId);
+        }
     }
 
     /** Select a model: set the shared current model, then notify the host. */
     public pick(id: string): void {
+        this.pickedLocally = true;
         this.current.select(id);
         this.select.emit(id);
     }
