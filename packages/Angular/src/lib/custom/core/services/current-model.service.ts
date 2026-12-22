@@ -1,10 +1,12 @@
 import { Injectable, signal } from "@angular/core";
+import { UserInfoEngine } from "@memberjunction/core-entities";
 
 /**
  * The app-wide "current model" selection — the primary navigation context for Sonar
- * (scores are per-model, so every surface is scoped to one model at a time). Persisted to
- * localStorage so the selection sticks across surfaces and reloads. The model sidebar writes
- * it; Overview / Model Builder / Engagement Manager read it.
+ * (scores are per-model, so every surface is scoped to one model at a time). Persisted via
+ * {@link UserInfoEngine} (`MJ: User Settings`) so the selection sticks across surfaces, reloads,
+ * and Web/Desktop workspaces without browser-storage coupling. The model sidebar writes it;
+ * Overview / Model Builder / Engagement Manager read it.
  */
 @Injectable({ providedIn: "root" })
 export class CurrentModelService {
@@ -31,18 +33,22 @@ export class CurrentModelService {
         this.sidebarExpanded.set(true);
     }
 
-    /** Select a model (or clear). Persists across reloads. */
+    /** Select a model (or clear). Persists across reloads and workspaces via UserInfoEngine. */
     public select(id: string | null): void {
         this.modelId.set(id);
         try {
-            if (id) localStorage.setItem(CurrentModelService.KEY, id);
-            else localStorage.removeItem(CurrentModelService.KEY);
+            UserInfoEngine.Instance.SetSettingDebounced(CurrentModelService.KEY, id ?? "");
         } catch {
-            // localStorage unavailable (private mode / SSR) — in-memory selection still works.
+            // UserInfoEngine unavailable (uninitialized / SSR / tests) — in-memory selection still works.
         }
     }
 
     private read(): string | null {
-        try { return localStorage.getItem(CurrentModelService.KEY); } catch { return null; }
+        try {
+            const raw = UserInfoEngine.Instance.GetSetting(CurrentModelService.KEY);
+            return raw && raw.length > 0 ? raw : null;
+        } catch {
+            return null;
+        }
     }
 }

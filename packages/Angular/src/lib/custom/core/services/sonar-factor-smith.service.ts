@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { EntityInfo, Metadata, RunView, RunViewParams } from "@memberjunction/core";
 import { sqlString } from "./sql.util";
-import { MJActionEntity } from "@memberjunction/core-entities";
+import { MJActionEntity, UserInfoEngine } from "@memberjunction/core-entities";
 import { ActionEngineBase } from "@memberjunction/actions-base";
 import { GraphQLActionClient, GraphQLDataProvider } from "@memberjunction/graphql-dataprovider";
 import { SonarEngineBase } from "@mj-biz-apps/sonar-entities";
@@ -23,13 +23,8 @@ const CANCEL_JOB_ACTION = "Sonar: Cancel Factor Job";
 const BIND_SIGNAL_ACTION = "Sonar: Bind Signal To Model";
 /** How far back a terminal-failed run still counts as "recent" for the failures strip (ms). */
 const RECENT_FAILURE_WINDOW_MS = 20 * 60 * 1000;
-/** Local labels for in-flight jobs (the run row has no description column). Per-browser; fine for labels. */
-const LABELS_KEY = "sonar-factor-job-labels";
-/** Per-browser store of signal code versions (history/diff/rollback). v1 storage: when we add a server
- *  versions table this whole seam swaps backends; the component only talks to versions()/recordVersion(). */
-const VERSIONS_KEY = "sonar-signal-versions";
-/** Cap versions kept per signal so localStorage can't grow unbounded. */
-const MAX_VERSIONS = 25;
+/** Per-user labels for in-flight jobs (the run row has no description column), stored via UserInfoEngine. */
+const LABELS_KEY = "sonar.factorSmith.jobLabels";
 
 /** A job ActionSmith is still working on, observed by polling its AIAgentRun. */
 export interface InFlightJob {
@@ -504,34 +499,40 @@ export class SonarFactorSmithService {
     }
 
     // ---- signal code versions (history / diff / rollback) ----
+    // Server-backed version history is not yet enabled (see `historyEnabled = false` in
+    // SonarSignalStudioResourceComponent). Keep the method contracts as safe no-ops without
+    // browser-storage coupling until the server versions table lands.
+
     /** Captured versions for a signal, newest first. */
-    public versions(actionId: string): SignalVersion[] {
-        return this.versionStore()[actionId] ?? [];
+    public versions(_actionId: string): SignalVersion[] {
+        return [];
     }
 
-    /** Snapshot the code as a new version IF it differs from the latest one kept. Newest-first; capped. */
-    public recordVersion(actionId: string, code: string, note: string): void {
-        if (!code) return;
-        const store = this.versionStore();
-        const list = store[actionId] ?? [];
-        if (list.length && list[0].code === code) return; // no change since the last snapshot
-        list.unshift({ savedAt: new Date().toISOString(), code, note });
-        store[actionId] = list.slice(0, MAX_VERSIONS);
-        try { localStorage.setItem(VERSIONS_KEY, JSON.stringify(store)); } catch { /* quota — history is best-effort */ }
+    /** Snapshot the code as a new version (no-op until server-side version storage lands). */
+    public recordVersion(_actionId: string, _code: string, _note: string): void {
+        // Intentionally no-op: browser-storage seam removed for Web/Desktop workspace isolation.
     }
 
-    private versionStore(): Record<string, SignalVersion[]> {
-        try { return JSON.parse(localStorage.getItem(VERSIONS_KEY) ?? "{}"); } catch { return {}; }
-    }
-
-    // ---- local job labels ----
+    // ---- per-user job labels (MJ: User Settings) ----
     private labels(): Record<string, string> {
-        try { return JSON.parse(localStorage.getItem(LABELS_KEY) ?? "{}"); } catch { return {}; }
+        try {
+            const raw = UserInfoEngine.Instance.GetSetting(LABELS_KEY);
+            if (!raw) return {};
+            const parsed = JSON.parse(raw) as Record<string, string> | null;
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+            return {};
+        }
     }
+
     private rememberLabel(agentRunId: string, description: string): void {
         const all = this.labels();
         all[agentRunId] = description.length > 70 ? description.slice(0, 68) + "…" : description;
-        try { localStorage.setItem(LABELS_KEY, JSON.stringify(all)); } catch { /* quota — labels are best-effort */ }
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(LABELS_KEY, JSON.stringify(all));
+        } catch {
+            // UserInfoEngine unavailable — labels are best-effort.
+        }
     }
 
     private actionClient(): GraphQLActionClient {

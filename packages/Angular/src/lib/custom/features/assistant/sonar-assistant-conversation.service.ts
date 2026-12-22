@@ -1,5 +1,6 @@
 import { Injectable, signal } from "@angular/core";
 import { Metadata, RunView, UserInfo } from "@memberjunction/core";
+import { UserInfoEngine } from "@memberjunction/core-entities";
 
 interface EnvironmentLookupRow {
     ID: string;
@@ -11,10 +12,10 @@ interface EnvironmentLookupRow {
  *  this fixed GUID on every install (the seed-hardcoded-UUID convention), so it exists everywhere. */
 const SONAR_AUTHORING_AGENT_ID = "CF1D58BA-451E-4515-89BD-AC3F16A19534";
 const ENVIRONMENT_ENTITY = "MJ: Environments";
-/** Remembers the active conversation across a full page reload (so the thread resumes). */
-const STORAGE_KEY = "sonar-assistant-conversation-id";
-/** Remembers the docked panel width across reloads. */
-const WIDTH_KEY = "sonar-assistant-panel-width";
+/** Remembers the active conversation across reloads and workspaces via MJ: User Settings. */
+const STORAGE_KEY = "sonar.assistant.conversationId";
+/** Remembers the docked panel width across reloads and workspaces via MJ: User Settings. */
+const WIDTH_KEY = "sonar.assistant.panelWidth";
 /** Panel width bounds (px) — keep it usable but never more than ~half the viewport. */
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 760;
@@ -30,8 +31,9 @@ function clampWidth(px: number): number {
  * App-scoped state for the Sonar copilot. The floating launcher embeds MJ's native
  * <mj-conversation-chat-area>, which owns the transcript, streaming, persistence, and multi-turn — so
  * this service just holds the few bindings that must survive the launcher being recreated on a
- * host-surface re-render: the open/closed flag and the active conversation id (persisted to localStorage
- * so a reload resumes the same thread). The agent produces DRAFTS only. See plans/agentic-authoring.md §12.
+ * host-surface re-render: the open/closed flag, panel width, and active conversation id (persisted via
+ * {@link UserInfoEngine} so reloads and Web/Desktop workspaces resume the same thread). The agent
+ * produces DRAFTS only. See plans/agentic-authoring.md §12.
  */
 @Injectable({ providedIn: "root" })
 export class SonarAssistantConversationService {
@@ -39,16 +41,18 @@ export class SonarAssistantConversationService {
      *  Collapsed (false) shows just the reopen tab. */
     public readonly open = signal(false);
 
-    /** Docked-panel width (px), restored from localStorage and persisted on resize. */
-    public readonly width = signal<number>(
-        clampWidth(Number(localStorage.getItem(WIDTH_KEY) ?? DEFAULT_WIDTH)),
-    );
+    /** Docked-panel width (px), restored from UserInfoEngine and persisted on resize. */
+    public readonly width = signal<number>(this.readWidth());
 
     /** Set + persist the panel width (clamped to the usable range). */
     public setWidth(px: number): void {
         const w = clampWidth(px);
         this.width.set(w);
-        try { localStorage.setItem(WIDTH_KEY, String(w)); } catch { /* best-effort */ }
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(WIDTH_KEY, String(w));
+        } catch {
+            // UserInfoEngine unavailable — in-memory width still works.
+        }
     }
 
     constructor() {
@@ -62,12 +66,30 @@ export class SonarAssistantConversationService {
      *  MJ generates the environment id per install — a hardcoded GUID wouldn't exist on any other
      *  deployment, which is exactly what an installable Open App targets. */
     public readonly environmentId = signal<string | null>(null);
-    /** Active conversation id — restored from localStorage so the thread continues across reloads;
-     *  set when the chat creates a new conversation (conversationCreated). */
-    public readonly chatConversationId = signal<string | null>(localStorage.getItem(STORAGE_KEY));
+    /** Active conversation id — restored from UserInfoEngine so the thread continues across reloads
+     *  and workspaces; set when the chat creates a new conversation (conversationCreated). */
+    public readonly chatConversationId = signal<string | null>(this.readConversationId());
 
     /** Current user for the chat component (it needs the UserInfo, not just an id). */
     public get currentUser(): UserInfo { return new Metadata().CurrentUser; }
+
+    private readWidth(): number {
+        try {
+            const raw = UserInfoEngine.Instance.GetSetting(WIDTH_KEY);
+            return raw ? clampWidth(Number(raw)) : DEFAULT_WIDTH;
+        } catch {
+            return DEFAULT_WIDTH;
+        }
+    }
+
+    private readConversationId(): string | null {
+        try {
+            const raw = UserInfoEngine.Instance.GetSetting(STORAGE_KEY);
+            return raw && raw.length > 0 ? raw : null;
+        } catch {
+            return null;
+        }
+    }
 
     /** Look up MJ's Default environment in a single projected RunView (prefers IsDefault=1, falls back to Name='Default'). */
     private async resolveDefaultEnvironment(): Promise<void> {
@@ -88,6 +110,10 @@ export class SonarAssistantConversationService {
     public rememberChatConversation(id: string): void {
         if (!id) return;
         this.chatConversationId.set(id);
-        try { localStorage.setItem(STORAGE_KEY, id); } catch { /* best-effort */ }
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(STORAGE_KEY, id);
+        } catch {
+            // UserInfoEngine unavailable — in-memory conversation id still works.
+        }
     }
 }

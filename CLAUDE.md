@@ -189,6 +189,11 @@ Every package in Sonar (both browser `@mj-biz-apps/sonar-ng` and server `sonar-e
 - **Confirm/Submit buttons go LEFT**, Cancel RIGHT.
 - Icons: Font Awesome (already included).
 
+### L0→L4 UI Layering & Desktop/Electron Compatibility
+- **Respect the L0→L4 layering boundary**: keep L0–L2 shared primitives and widgets (`lib/widgets/`, `lib/custom/shared/`) free of `@angular/router` and Explorer shell coupling, and keep L3–L4 Explorer surfaces (`BaseResourceComponent`) thin over server-computed data (`mj-app.json` client/shared boundary).
+- **Zero `localStorage`/`sessionStorage` for user preferences**: Desktop/Electron workspaces and multi-device Web sessions share or swap origins independently of browser storage. Persist all user/UI preferences via `UserInfoEngine.Instance` (`GetSetting`, `SetSettingDebounced`, `SetSetting` backed by `MJ: User Settings`) so preferences stay isolated per workspace/user and sync cleanly across Web and Desktop.
+- **Host-agnostic transport & URLs**: never hardcode `window.location` origins or root-relative `/api` paths; always go through MJ's `GraphQLDataProvider`, `RunView`/`RunViews`, and `GraphQLActionClient`.
+
 ---
 
 ## Purpose

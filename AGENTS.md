@@ -17,6 +17,12 @@ This repository (`MemberJunction/bizapps-sonar`) is the **Sonar** MemberJunction
 - **ZERO `any` or lazy `unknown`**, **ZERO `.Get()`/`.Set()`**, **ZERO cross-package re-exports**, **`BaseSingleton` for all singletons**, and **`@if`/`@for`/`@switch` + `inject()`** in Angular.
 - **NEVER** hand-edit `src/generated/` or `ci/` protected files.
 
+## L0→L4 UI Layering & Desktop/Electron Compatibility
+
+- **Layering (L0→L4)**: keep L0–L2 primitives and widgets free of `@angular/router` and Explorer shell imports; keep L3–L4 Explorer surfaces (`BaseResourceComponent`) thin over server-computed data.
+- **Zero `localStorage`/`sessionStorage` for user preferences**: persist all user/UI preferences through `UserInfoEngine.Instance` (`GetSetting` / `SetSettingDebounced` / `SetSetting`, backed by `MJ: User Settings`) so state stays isolated per workspace/user and syncs seamlessly across Web and Desktop/Electron hosts.
+- **Host-agnostic transports**: never hardcode `window.location` origins or `/`-rooted API paths; route all data and action calls through MJ's `RunView`/`RunViews` and `GraphQLActionClient`.
+
 ## 5-Rule BizApps Performance & Caching Standard
 
 All coding agents modifying data access, services, actions, or Angular surfaces in Sonar MUST follow these five rules:

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
 import { RegisterClass } from "@memberjunction/global";
 import { BaseResourceComponent } from "@memberjunction/ng-shared";
-import { ResourceData } from "@memberjunction/core-entities";
+import { ResourceData, UserInfoEngine } from "@memberjunction/core-entities";
 import { Metadata, RunView } from "@memberjunction/core";
 import { mjBizAppsSonarScoreModelEntity } from "@mj-biz-apps/sonar-entities";
 import { ScoreModelService } from "../../core/services/score-model.service";
@@ -126,19 +126,25 @@ export class SonarOverviewResourceComponent extends BaseResourceComponent {
      *  action card below has its own adjustable window). Loaded alongside the trend. */
     public readonly flows = signal<BandFlow[]>([]);
 
-    /** Which hero lens is showing. Hydrated from localStorage so the preference sticks. */
+    /** Which hero lens is showing. Hydrated from UserInfoEngine so the preference sticks across Web & Desktop. */
     public readonly heroView = signal<HeroView>(this.readHeroViewPreference());
 
     public setHeroView(view: HeroView): void {
         this.heroView.set(view);
-        try { localStorage.setItem(HERO_VIEW_KEY, view); } catch { /* private browsing — in-memory only */ }
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(HERO_VIEW_KEY, view);
+        } catch {
+            // UserInfoEngine unavailable — in-memory preference still works.
+        }
     }
 
     private readHeroViewPreference(): HeroView {
         try {
-            const stored = localStorage.getItem(HERO_VIEW_KEY);
+            const stored = UserInfoEngine.Instance.GetSetting(HERO_VIEW_KEY);
             if (stored === "insight" || stored === "flow" || stored === "mix") return stored;
-        } catch { /* localStorage unavailable — fall through to default */ }
+        } catch {
+            // UserInfoEngine unavailable — fall through to default.
+        }
         return "insight";
     }
 
