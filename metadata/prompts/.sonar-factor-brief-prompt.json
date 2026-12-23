@@ -3,8 +3,8 @@
     "fields": {
       "Name": "Sonar Factor Action Brief",
       "Description": "Sonar factor-action authoring brief handed to ActionSmith when creating or refining custom Runtime scoring signals.",
+      "TemplateID": "A17468E9-6944-44CF-8F88-4773F715008D",
       "TypeID": "@lookup:MJ: AI Prompt Types.Name=Chat",
-      "TemplateText": "@file:templates/sonar-factor-brief.template.md",
       "Status": "Active",
       "ResponseFormat": "Any",
       "MinPowerRank": 15,

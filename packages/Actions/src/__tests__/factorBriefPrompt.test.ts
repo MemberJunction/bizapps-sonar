@@ -21,14 +21,17 @@ const repoRoot = resolve(__dirname, "../../../..");
 const promptDir = resolve(repoRoot, "metadata/prompts");
 const promptJsonPath = resolve(promptDir, ".sonar-factor-brief-prompt.json");
 const promptSyncPath = resolve(promptDir, ".mj-sync.json");
+const templateDir = resolve(repoRoot, "metadata/templates");
+const templateJsonPath = resolve(templateDir, ".sonar-templates.json");
+const templateSyncPath = resolve(templateDir, ".mj-sync.json");
 const UUID_V4_RE = /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/i;
 
 interface PromptMetadataRecord {
     fields: {
         Name: string;
         Description: string;
+        TemplateID: string;
         TypeID: string;
-        TemplateText: string;
         Status: string;
         ResponseFormat: string;
         MinPowerRank: number;
@@ -42,10 +45,29 @@ interface PromptMetadataRecord {
     sync?: Record<string, string>;
 }
 
+interface TemplateMetadataRecord {
+    fields: {
+        Name: string;
+        IsActive: boolean;
+    };
+    relatedEntities?: {
+        "MJ: Template Contents"?: Array<{
+            fields: {
+                TemplateID: string;
+                TemplateText: string;
+            };
+            primaryKey: { ID: string };
+        }>;
+    };
+    primaryKey: { ID: string };
+}
+
 const TEMPLATE_TEXT = (() => {
-    const records = JSON.parse(readFileSync(promptJsonPath, "utf8")) as PromptMetadataRecord[];
-    const fileRef = records[0].fields.TemplateText.replace("@file:", "");
-    return readFileSync(resolve(promptDir, fileRef), "utf8");
+    const templates = JSON.parse(readFileSync(templateJsonPath, "utf8")) as TemplateMetadataRecord[];
+    const briefTemplate = templates.find((t) => t.fields.Name === FACTOR_BRIEF_PROMPT_NAME);
+    const content = briefTemplate?.relatedEntities?.["MJ: Template Contents"]?.[0];
+    const fileRef = (content?.fields.TemplateText ?? "").replace("@file:", "");
+    return readFileSync(resolve(templateDir, fileRef), "utf8");
 })();
 
 const PROMPT_ID = "ED969292-0DD7-4B05-A0D5-5CEF4C622542";
@@ -116,18 +138,32 @@ describe("Sonar Factor Action Brief metadata & single source of truth", () => {
         expect(rec.fields.AIModelTypeID).toBe("E8A5CCEC-6A37-EF11-86D4-000D3A4E707E");
         expect(rec.fields.RequireSpecificModels).toBe(false);
         expect(rec.fields.PromptRole).toBe("User");
-        expect(rec.fields.TemplateText).toBe("@file:templates/sonar-factor-brief.template.md");
+        expect(rec.fields.TemplateID).toMatch(UUID_V4_RE);
+
+        const templates = JSON.parse(readFileSync(templateJsonPath, "utf8")) as TemplateMetadataRecord[];
+        const briefTemplate = templates.find((t) => t.primaryKey.ID === rec.fields.TemplateID);
+        expect(briefTemplate).toBeDefined();
+        expect(briefTemplate?.fields.Name).toBe(FACTOR_BRIEF_PROMPT_NAME);
+        const content = briefTemplate?.relatedEntities?.["MJ: Template Contents"]?.[0];
+        expect(content?.primaryKey.ID).toMatch(UUID_V4_RE);
+        expect(content?.fields.TemplateText).toBe("@file:templates/sonar-factor-brief.template.md");
 
         const syncCfg = JSON.parse(readFileSync(promptSyncPath, "utf8")) as {
             ignoreDirectories?: string[];
             pull?: { filter?: string };
         };
-        expect(syncCfg.ignoreDirectories).toContain("templates");
         expect(syncCfg.pull?.filter).toContain(rec.primaryKey.ID);
+
+        const tplSyncCfg = JSON.parse(readFileSync(templateSyncPath, "utf8")) as {
+            ignoreDirectories?: string[];
+            pull?: { filter?: string };
+        };
+        expect(tplSyncCfg.ignoreDirectories).toContain("templates");
+        expect(tplSyncCfg.pull?.filter).toContain(rec.fields.TemplateID);
     });
 
     it("preserves all requirements from both prior FACTOR_BRIEF copies", () => {
-        const templateFile = resolve(promptDir, "templates/sonar-factor-brief.template.md");
+        const templateFile = resolve(templateDir, "templates/sonar-factor-brief.template.md");
         expect(existsSync(templateFile)).toBe(true);
 
         const requiredPhrases = [
