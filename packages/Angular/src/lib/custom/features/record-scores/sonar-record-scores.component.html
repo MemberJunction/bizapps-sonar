@@ -1,0 +1,33 @@
+<div class="sonar-record">
+    @if (Loading()) {
+        <mj-loading Text="Loading scores…" Size="small"></mj-loading>
+    } @else if (ErrorMessage(); as err) {
+        <p class="sonar-neg sonar-record__note">{{ err }}</p>
+    } @else if (Scores().length === 0) {
+        <p class="sonar-faint sonar-record__note">No Sonar model scores this record yet.</p>
+    } @else {
+        @for (s of Scores(); track s.scoreId) {
+            <div class="sonar-card sonar-record__model">
+                <button type="button" class="sonar-record__head" (click)="Toggle(s.scoreId)" [attr.aria-expanded]="IsExpanded(s.scoreId)">
+                    <i class="fa-solid fa-chevron-right sonar-record__caret" [class.sonar-record__caret--open]="IsExpanded(s.scoreId)" aria-hidden="true"></i>
+                    <span class="sonar-record__name">{{ s.modelName }}</span>
+                    @if (s.delta !== null && s.delta !== 0) {
+                        <span class="sonar-mono sonar-record__trend sonar-{{ TrendTone(s.trendDirection) }}">{{ TrendArrow(s.trendDirection) }} {{ s.delta > 0 ? '+' : '' }}{{ s.delta }}</span>
+                    }
+                    <span class="sonar-chip sonar-chip--{{ s.bandKey }}">{{ s.bandLabel }}</span>
+                    <span class="sonar-record__num sonar-mono">{{ s.normalizedScore }}<span class="sonar-record__denom">/100</span></span>
+                </button>
+                @if (IsExpanded(s.scoreId)) {
+                    <div class="sonar-record__body">
+                        <sonar-score-breakdown [Contributions]="ContributionsFor(s.scoreId)" [Score]="s.normalizedScore"></sonar-score-breakdown>
+                        @if (s.computedAt) {
+                            <p class="sonar-record__meta">
+                                Scored {{ s.computedAt | date: 'mediumDate' }}@if (s.versionNumber !== null) { · model v{{ s.versionNumber }} }
+                            </p>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

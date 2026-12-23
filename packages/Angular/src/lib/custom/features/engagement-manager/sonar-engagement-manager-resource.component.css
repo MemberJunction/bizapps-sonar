@@ -111,7 +111,7 @@
 /* Drill-down. */
 .sonar-drill__score { text-align: right; }
 .sonar-drill__num { font-size: 2rem; font-weight: 800; line-height: 1; }
-.sonar-drill__why { margin-top: 1rem; gap: 0.75rem; }
+.sonar-drill__why { display: block; margin-top: 1rem; }
 .sonar-drill__actions { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
 
 /* Contrast floor (WCAG AA): the drill-down's metadata + helper text rides on --sonar-faint
@@ -119,21 +119,10 @@
    the breakdown stays legible in both themes; the bright faint stays for true de-emphasis elsewhere. */
 .sonar-drill .sonar-faint,
 .sonar-drill .sonar-card__label,
-.sonar-drill .sonar-calc__sub-date,
 .sonar-drill .sonar-dropper__denom,
 .sonar-drill .sonar-spark__hint { color: var(--sonar-muted); }
 
-/* Per-factor calculation breakdown ("the math"). */
-.sonar-calc { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0.75rem; border: 1px solid var(--sonar-border); border-radius: var(--sonar-radius-sm); background: var(--sonar-surface); }
-.sonar-calc__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.sonar-calc__label { font-size: 0.85rem; font-weight: 600; color: var(--sonar-ink); }
-.sonar-calc__chain { font-size: 0.72rem; color: var(--sonar-muted); }
-/* The factor's human "why" (e.g. an LLM factor's reason), surfaced from the contribution's DetailJSON. */
-.sonar-calc__why {
-    margin: 0.4rem 0 0; font-size: 0.74rem; line-height: 1.4; color: var(--sonar-muted);
-    font-style: italic; display: flex; gap: 0.4rem;
-}
-.sonar-calc__why i { color: var(--sonar-faint); font-size: 0.66rem; margin-top: 0.15rem; flex-shrink: 0; }
+/* The "why this score" breakdown styles live with <sonar-score-breakdown> (shared/score-breakdown). */
 
 /* Pagination folded into the filter track (far right) — compact prev/next + a count readout, so
    the search, score pill, sort, and paging all share one baseline. */
@@ -359,6 +348,92 @@
 }
 
 /* Responsive (scroll-over-stack): the Engagement Manager is a multi-pane workstation — model rail +
-   triage nav + member drill-down. Rather than crush those panes at tablet, hold a comfortable
-   min-width and let .sonar-page pan horizontally below it (matches the Model Builder cockpit). */
+   triage nav + member drill-down. Hold min-width on tablet/desktop and stack cleanly on mobile. */
 .sonar-mgr .sonar-page__body.sonar-with-rail { min-width: 980px; }
+
+.sonar-mgr__movers-cols {
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+@media (max-width: 768px) {
+    .sonar-mgr .sonar-page__body.sonar-with-rail {
+        flex: 1 0 auto;
+        min-width: 0;
+        overflow: visible;
+        height: auto;
+    }
+    .sonar-mgr .sonar-with-rail__main {
+        flex: 1 0 auto;
+        flex-direction: column;
+        gap: 1rem;
+        height: auto;
+        overflow: visible;
+    }
+    .sonar-mgr-sidebar {
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: 1px solid var(--sonar-border);
+        padding-right: 0;
+        padding-bottom: 0.75rem;
+    }
+    .sonar-mgr-sidebar__item {
+        flex: 1;
+        min-width: 0;
+        padding: 0.55rem 0.75rem;
+        gap: 0.5rem;
+    }
+    .sonar-mgr-content,
+    .sonar-mgr .sonar-mgr-main-stack,
+    .sonar-mgr .sonar-triage-split {
+        flex: 0 0 auto !important;
+        height: auto;
+        overflow: visible;
+    }
+    .sonar-mgr .sonar-triage-card,
+    .sonar-mgr .sonar-drill {
+        height: auto;
+        overflow: visible;
+    }
+    .sonar-mgr .sonar-triage-split {
+        grid-template-rows: auto;
+    }
+    .sonar-mgr .sonar-triage-card {
+        padding: 1rem 1rem 0;
+    }
+    .sonar-triage__rows {
+        flex: 0 0 auto;
+        margin: 0 -1rem;
+        padding: 0.25rem 1rem 0.75rem;
+        max-height: 24rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-triage__head {
+        padding: 0.35rem 0.5rem;
+    }
+    .sonar-triage__rows .sonar-dropper__open {
+        padding: 0.35rem 0.45rem;
+        gap: 0.45rem;
+    }
+    .sonar-dropper__band {
+        min-width: 0;
+        font-size: 0.68rem;
+        padding: 0.15rem 0.45rem;
+    }
+    .sonar-dropper__score {
+        min-width: 2.75rem;
+    }
+    .sonar-drill__score {
+        text-align: left;
+    }
+    .sonar-mgr__movers-cols {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+}

@@ -37,5 +37,34 @@
       "lastModified": "2026-07-14T23:34:28.854Z",
       "checksum": "3cda4e272a59b0664d89406ee5e17de3d8977fbe37b4a4785c21e95757c03c33"
     }
+  },
+  {
+    "fields": {
+      "Name": "Sonar Factor Action Brief",
+      "Description": "Sonar factor-action authoring brief handed to ActionSmith when creating or refining custom Runtime scoring signals.",
+      "UserID": "ECAFCCEC-6A37-EF11-86D4-000D3A4E707E",
+      "IsActive": true,
+      "SkipEmbeddings": false
+    },
+    "relatedEntities": {
+      "MJ: Template Contents": [
+        {
+          "fields": {
+            "TemplateID": "@parent:ID",
+            "TypeID": "E7AFCCEC-6A37-EF11-86D4-000D3A4E707E",
+            "TemplateText": "@file:templates/sonar-factor-brief.template.md",
+            "Priority": 1,
+            "IsActive": true,
+            "SkipEmbeddings": false
+          },
+          "primaryKey": {
+            "ID": "A136B2CD-BB11-47A0-91A1-C9251F69A049"
+          }
+        }
+      ]
+    },
+    "primaryKey": {
+      "ID": "A17468E9-6944-44CF-8F88-4773F715008D"
+    }
   }
 ]

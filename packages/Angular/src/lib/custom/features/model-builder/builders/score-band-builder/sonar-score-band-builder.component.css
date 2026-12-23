@@ -215,3 +215,68 @@
 .sonar-sb__del:hover { color: var(--sonar-critical); }
 
 .sonar-sb__rows-note { margin-top: 0.5rem; }
+
+/* ── Responsive mobile layout ────────────────────────────────────────────── */
+.sonar-sb__sidebar,
+.sonar-sb__main {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    :host {
+        overflow-y: auto;
+        height: auto;
+    }
+
+    .sonar-sb {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        overflow: visible;
+    }
+
+    .sonar-sb__sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--sonar-border);
+        overflow: visible;
+    }
+
+    .sonar-sb__sidebar-grow {
+        display: none;
+    }
+
+    .sonar-sb__main,
+    .sonar-sb__rows-body {
+        overflow: visible;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-sb__rows-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .sonar-sb__setpick-row {
+        flex-wrap: wrap;
+    }
+
+    .sonar-sb__grid--head {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 2.5rem 1.75rem;
+        gap: 0.4rem;
+        padding: 0 0.5rem 0.15rem;
+    }
+
+    .sonar-sb__grid--head > div:first-child {
+        display: none;
+    }
+
+    .sonar-sb__row.sonar-sb__grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 2.5rem 1.75rem;
+        gap: 0.4rem;
+        padding: 0.5rem;
+    }
+
+    .sonar-sb__row .sonar-sb__label-cell {
+        grid-column: 1 / -1;
+    }
+}

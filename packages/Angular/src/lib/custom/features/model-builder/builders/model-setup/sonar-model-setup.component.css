@@ -28,6 +28,34 @@
 .sonar-ms__trend-unit { font-size: 0.85rem; color: var(--sonar-muted); }
 
 /* Data-source row: entity picker + alias + remove. */
-.sonar-ms__ds { display: grid; grid-template-columns: 1fr 1fr 1.75rem; gap: 0.6rem; align-items: center; }
+.sonar-ms__ds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.75rem; gap: 0.6rem; align-items: center; }
+.sonar-ms__ds > * { min-width: 0; }
+.sonar-ms__ds .sonar-field { width: 100%; }
 .sonar-sb__del { color: var(--sonar-faint); background: none; border: none; cursor: pointer; transition: color 0.15s ease; }
 .sonar-sb__del:hover { color: var(--sonar-critical); }
+
+@media (max-width: 768px) {
+    .sonar-ms {
+        gap: 1rem;
+    }
+
+    .sonar-ms__name {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-ms__ds {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem;
+    }
+
+    .sonar-ms__ds > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    .sonar-ms__trend-row {
+        flex-wrap: wrap;
+    }
+}

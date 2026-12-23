@@ -534,8 +534,16 @@ export class FactorCompiler {
         // Hop 1's FK lives on the leaf, referenced by its full table name; later hops reference
         // the previous join's alias.
         let leftQualifier = `[${leafEntity.SchemaName}].[${leafEntity.BaseTable}]`;
+        // A final hop that lands ON the anchor names which FK column(s) point at it — the way to
+        // disambiguate an entity with more than one FK to the anchor (e.g. PersonID + ShipToPersonID).
+        let namedAnchorKeyColumns: AnchorKeyColumn[] | null = null;
 
         hops.forEach((hop, i) => {
+            if (namedAnchorKeyColumns) {
+                throw new Error(
+                    `FactorCompiler: RelationshipPath hop ${i} follows a hop that already reached the anchor — the anchor hop must be last.`,
+                );
+            }
             // Identify the hop's target from the first named FK column; the FULL column bundle
             // (single or composite) is derived from FK metadata by resolveFkPairs.
             const fkField = current.Fields.find(
@@ -545,6 +553,10 @@ export class FactorCompiler {
                 throw new Error(
                     `FactorCompiler: RelationshipPath hop ${i} — '${hop.fks[0]}' is not a foreign key on '${current.Name}'.`,
                 );
+            }
+            if (fkField.RelatedEntityID === anchorEntityID) {
+                namedAnchorKeyColumns = this.resolveNamedAnchorKeyColumns(current, hop, anchorEntityID, i);
+                return;
             }
             const next = md.EntityByID(fkField.RelatedEntityID);
             if (!next) {
@@ -569,11 +581,62 @@ export class FactorCompiler {
             leftQualifier = alias;
         });
 
-        // After the chain, `current` is the anchor-adjacent entity — it holds the FK to the anchor.
+        // After the chain, `current` is the anchor-adjacent entity — it holds the FK to the anchor
+        // (named by the last hop when that hop lands on the anchor, otherwise resolved from metadata).
         return {
             joins,
-            anchorKeyColumns: this.resolveAnchorKeyColumns(current, anchorEntityID),
+            anchorKeyColumns: namedAnchorKeyColumns ?? this.resolveAnchorKeyColumns(current, anchorEntityID),
         };
+    }
+
+    /**
+     * The anchor key column(s) named by a RelationshipPath hop that lands on the anchor. Every column
+     * the hop names must be an FK on `fromEntity` to the anchor; a single-column anchor needs exactly
+     * one, a composite anchor one per anchor PK column (matched by RelatedEntityFieldName).
+     * A composite hop must name the columns of ONE foreign key: MJ field metadata doesn't group FK
+     * columns into constraints, so two composite FKs to the same anchor could be mixed and not caught
+     * here (resolveFkPairs has the same limit).
+     */
+    private resolveNamedAnchorKeyColumns(
+        fromEntity: EntityInfo,
+        hop: RelationshipHop,
+        anchorEntityID: string,
+        hopIndex: number,
+    ): AnchorKeyColumn[] {
+        const anchor = new Metadata().EntityByID(anchorEntityID);
+        if (!anchor) {
+            throw new Error(`FactorCompiler: anchor entity ${anchorEntityID} not found in metadata.`);
+        }
+        const named = hop.fks.map((name) => {
+            const field = fromEntity.Fields.find(
+                (f) => f.Name.toLowerCase() === name.toLowerCase() && f.RelatedEntityID === anchorEntityID,
+            );
+            if (!field) {
+                throw new Error(
+                    `FactorCompiler: RelationshipPath hop ${hopIndex} — '${name}' is not a foreign key from '${fromEntity.Name}' to the anchor '${anchor.Name}'.`,
+                );
+            }
+            return field;
+        });
+        if (anchor.PrimaryKeys.length === 1) {
+            if (named.length !== 1) {
+                throw new Error(
+                    `FactorCompiler: RelationshipPath hop ${hopIndex} must name exactly one foreign key to the anchor '${anchor.Name}'.`,
+                );
+            }
+            return [{ fkColumn: named[0].Name, sqlType: this.sqlTypeForField(named[0]) }];
+        }
+        return anchor.PrimaryKeys.map((pk) => {
+            const matches = named.filter(
+                (f) => (f.RelatedEntityFieldName ?? "").toLowerCase() === pk.Name.toLowerCase(),
+            );
+            if (matches.length !== 1) {
+                throw new Error(
+                    `FactorCompiler: RelationshipPath hop ${hopIndex} must name exactly one column referencing the anchor's '${pk.Name}' (found ${matches.length}).`,
+                );
+            }
+            return { fkColumn: matches[0].Name, sqlType: this.sqlTypeForField(matches[0]) };
+        });
     }
 
     /**

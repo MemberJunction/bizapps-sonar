@@ -1,6 +1,9 @@
 {
   "entity": "MJ: AI Prompts",
   "filePattern": "**/.*.json",
+  "ignoreDirectories": [
+    "templates"
+  ],
   "pull": {
     "createNewFileIfNotFound": true,
     "newFileName": ".sonar-prompts.json",
@@ -9,6 +12,6 @@
     "mergeStrategy": "merge",
     "ignoreNullFields": true,
     "ignoreVirtualFields": true,
-    "filter": "ID = '3A70C8FF-B823-4491-8B3D-3BC258C82AEB'"
+    "filter": "ID IN ('3A70C8FF-B823-4491-8B3D-3BC258C82AEB', 'ED969292-0DD7-4B05-A0D5-5CEF4C622542')"
   }
 }
