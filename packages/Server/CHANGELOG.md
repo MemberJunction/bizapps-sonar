@@ -1,5 +1,15 @@
 # @mj-biz-apps/sonar-server
 
+## 7.1.0
+
+### Patch Changes
+
+- Updated dependencies [8a91df0]
+- Updated dependencies [19942b3]
+  - @mj-biz-apps/sonar-actions@7.1.0
+  - @mj-biz-apps/sonar-core-entities-server@7.1.0
+  - @mj-biz-apps/sonar-entities@7.1.0
+
 ## 7.0.0
 
 ### Major Changes

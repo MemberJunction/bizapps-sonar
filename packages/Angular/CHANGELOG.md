@@ -1,5 +1,18 @@
 # @mj-biz-apps/sonar-ng
 
+## 7.1.0
+
+### Minor Changes
+
+- 7fcb3f7: Expose three additional compiled Home and dashboard widgets (`SonarPortfolioHealthWidget`, `SonarActiveModelsWidget`, and `SonarRecentMoversWidget`) built exclusively with `@memberjunction/ui-primitives-core/angular`, register them under `MJ: Components` in `metadata/applications/.sonar-application.json`, export their tree-shaking retention hooks from `LoadSonarClient()`, and add unit and DOM test suites.
+- 8236455: Add `<sonar-record-scores>`, a standalone component that shows every live model's score for one record of any anchor entity, each card expandable to its "Why this score" breakdown. Sonar doesn't place it on any form itself; a host app that knows its anchor entities wraps it in a form-panel contribution (MJ forms architecture). The breakdown is now one shared `<sonar-score-breakdown>` component, which the Engagement Manager drill-down also uses.
+
+### Patch Changes
+
+- 9f73454: Add responsive mobile layouts (`<= 768px` and `<= 640px`) across Sonar Angular surfaces and dashboard widgets (Model Builder, Engagement Manager, Portfolio, Score Band Builder, Model Setup, Publish Snapshot, Overview, Admin Ops, Factor Builder, Signal Studio, Active Alerts Widget, and Signal Health Widget) while preserving desktop (`1440px`) layouts unchanged.
+- d8212cc: Migrate Sonar Angular user preferences (`CurrentModelService`, `SonarAssistantConversationService`, `SonarOverviewResourceComponent`, and `SonarFactorSmithService`) from browser `localStorage` to `UserInfoEngine.Instance` (`MJ: User Settings`) and remove the disabled `localStorage` version-history seam for clean Web and Desktop/Electron workspace isolation.
+  - @mj-biz-apps/sonar-entities@7.1.0
+
 ## 7.0.0
 
 ### Major Changes
