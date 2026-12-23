@@ -1,7 +1,7 @@
 {
   "name": "@mj-biz-apps/sonar-actions",
   "type": "module",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Generated action subclasses maintained by the CodeGen utility.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -35,8 +35,8 @@
     "vitest": "^3.1.1"
   },
   "dependencies": {
-    "@mj-biz-apps/sonar-engine": "7.0.0",
-    "@mj-biz-apps/sonar-entities": "7.0.0",
+    "@mj-biz-apps/sonar-engine": "7.1.0",
+    "@mj-biz-apps/sonar-entities": "7.1.0",
     "zod": "^3.24.4"
   },
   "peerDependencies": {

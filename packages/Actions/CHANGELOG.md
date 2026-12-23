@@ -1,5 +1,18 @@
 # @mj-biz-apps/sonar-actions
 
+## 7.1.0
+
+### Minor Changes
+
+- 19942b3: Add V202612231247**v6.0.x**Metadata_Sync metadata sync migration for next.
+
+### Patch Changes
+
+- 8a91df0: Deduplicated the `FACTOR_BRIEF` authoring prompt into a single declarative `MJ: AI Prompts` record (`metadata/prompts/.sonar-factor-brief-prompt.json` + `metadata/prompts/templates/sonar-factor-brief.template.md`). All three ActionSmith-backed actions (`SonarAuthorFactorAction`, `SonarStartFactorJobAction`, and `SonarRefineFactorActionAction`) now load and render it via the shared `loadActionSmithAndFactorBrief` helper using `TemplateEngineServer` with `autoescape: false`, preserving every rule from both prior copies and removing the duplicate `loadActionSmith` helper from `SonarAuthorFactorAction`.
+- Updated dependencies [57c3904]
+  - @mj-biz-apps/sonar-engine@7.1.0
+  - @mj-biz-apps/sonar-entities@7.1.0
+
 ## 7.0.0
 
 ### Major Changes
