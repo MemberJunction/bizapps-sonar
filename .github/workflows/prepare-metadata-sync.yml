@@ -242,6 +242,7 @@ jobs:
           DB_PASSWORD: 'yourStrong(!)Password123'
           CODEGEN_DB_USERNAME: sa
           CODEGEN_DB_PASSWORD: 'yourStrong(!)Password123'
+          DB_TRUST_SERVER_CERTIFICATE: '1'
         run: |
           set -euo pipefail
           # Checkout the target branch's metadata and migrations into a clean working scratch dir
