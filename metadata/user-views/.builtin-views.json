@@ -1,0 +1,468 @@
+[
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "Name": "Score Models — Scoring & Governance Console",
+      "Description": "Master-Detail console for engagement scoring models expanding inline into weighted Model Factors, published Model Versions, assigned Score Bands, Recompute Runs, and the Sonar: Band Trend query.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"Status\",\"direction\":\"asc\"},{\"field\":\"Name\",\"direction\":\"asc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Grid",
+      "GridState": {
+        "sortSettings": [
+          { "field": "Status", "dir": "asc" },
+          { "field": "Name", "dir": "asc" }
+        ],
+        "columnSettings": [
+          { "Name": "Name", "DisplayName": "Score Model", "orderIndex": 0, "width": 230, "pinned": "left" },
+          { "Name": "AnchorEntity", "DisplayName": "Anchor Entity", "orderIndex": 1, "width": 175 },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 2, "width": 105 },
+          { "Name": "CombineStrategy", "DisplayName": "Combine Strategy", "orderIndex": 3, "width": 145 },
+          { "Name": "BandSet", "DisplayName": "Band Set", "orderIndex": 4, "width": 155 },
+          { "Name": "RecomputeMode", "DisplayName": "Recompute", "orderIndex": 5, "width": 125 },
+          { "Name": "IsCalibrated", "DisplayName": "Calibrated", "orderIndex": 6, "width": 95, "format": { "type": "boolean", "booleanDisplay": "icon" } },
+          { "Name": "OwnerUser", "DisplayName": "Owner", "orderIndex": 7, "width": 150 },
+          { "Name": "Description", "DisplayName": "Description", "orderIndex": 8, "width": 300 }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "Name": "count"
+              },
+              "conditionalFormatRules": [
+                { "id": "smodel-active", "field": "Status", "style": "badge", "op": "eq", "value": "Active", "tone": "success" },
+                { "id": "smodel-draft", "field": "Status", "style": "badge", "op": "eq", "value": "Draft", "tone": "warning" },
+                { "id": "smodel-paused", "field": "Status", "style": "badge", "op": "eq", "value": "Paused", "tone": "info" },
+                { "id": "smodel-archived", "field": "Status", "style": "badge", "op": "eq", "value": "Archived", "tone": "neutral" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 2,
+                "allowMultipleExpanded": true,
+                "panels": [
+                  {
+                    "id": "smodel-overview",
+                    "type": "record-overview",
+                    "title": "Model Summary",
+                    "fields": ["Name", "Slug", "AnchorEntity", "Status", "CombineStrategy", "BandSet", "RecomputeMode", "RecomputeCron", "IsCalibrated"],
+                    "columns": 3,
+                    "showOpenRecordButton": true,
+                    "mode": "summary"
+                  },
+                  {
+                    "id": "smodel-factors",
+                    "type": "related-view",
+                    "title": "Model Factors",
+                    "relatedEntityName": "MJ_BizApps_Sonar: Model Factors",
+                    "foreignKeyField": "ScoreModelID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  },
+                  {
+                    "id": "smodel-versions",
+                    "type": "related-view",
+                    "title": "Model Versions",
+                    "relatedEntityName": "MJ_BizApps_Sonar: Score Model Versions",
+                    "foreignKeyField": "ScoreModelID",
+                    "viewType": "Grid",
+                    "maxRows": 25
+                  },
+                  {
+                    "id": "smodel-bands",
+                    "type": "related-view",
+                    "title": "Score Bands",
+                    "relatedEntityName": "MJ_BizApps_Sonar: Score Bands",
+                    "foreignKeyField": "BandSetID",
+                    "parentKeyField": "BandSetID",
+                    "viewType": "Grid",
+                    "maxRows": 25
+                  },
+                  {
+                    "id": "smodel-runs",
+                    "type": "related-view",
+                    "title": "Recompute Runs",
+                    "relatedEntityName": "MJ_BizApps_Sonar: Score Recompute Runs",
+                    "foreignKeyField": "ScoreModelID",
+                    "viewType": "Grid",
+                    "maxRows": 25
+                  },
+                  {
+                    "id": "smodel-band-trend",
+                    "type": "related-query",
+                    "title": "Band Mix Trend",
+                    "queryId": "5044A100-0020-4000-8000-000000000001",
+                    "queryName": "Sonar: Band Trend",
+                    "parameterBindings": [
+                      { "parameterName": "ModelID", "source": "row-field", "parentField": "ID", "required": true }
+                    ],
+                    "viewType": "Grid",
+                    "maxRows": 100
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "D0972565-6ABE-44F5-B187-0C39B8E9B3B6"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Scores",
+      "Name": "Scores — Engagement & Trend Heatmap",
+      "Description": "ScoreModel → AnchorEntity × TrendDirection Pivot heatmap with traffic-light shading, directional arrows, average score, delta, completeness, and drill-down into per-factor contributions.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"NormalizedScore\",\"direction\":\"asc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Pivot",
+      "GridState": {
+        "sortSettings": [
+          { "field": "NormalizedScore", "dir": "asc" }
+        ],
+        "columnSettings": [
+          { "Name": "ScoreModel", "DisplayName": "Score Model", "orderIndex": 0, "width": 200, "pinned": "left" },
+          { "Name": "AnchorEntity", "DisplayName": "Anchor Entity", "orderIndex": 1, "width": 165 },
+          { "Name": "AnchorRecordID", "DisplayName": "Record ID", "orderIndex": 2, "width": 165 },
+          { "Name": "NormalizedScore", "DisplayName": "Score", "orderIndex": 3, "width": 95, "format": { "type": "number", "decimals": 1, "align": "right" } },
+          { "Name": "Delta", "DisplayName": "Delta", "orderIndex": 4, "width": 90, "format": { "type": "number", "decimals": 1, "align": "right" } },
+          { "Name": "TrendDirection", "DisplayName": "Trend", "orderIndex": 5, "width": 100 },
+          { "Name": "DataCompleteness", "DisplayName": "Completeness", "orderIndex": 6, "width": 115, "format": { "type": "percent", "decimals": 0, "align": "right" } },
+          { "Name": "IsStale", "DisplayName": "Stale", "orderIndex": 7, "width": 80, "format": { "type": "boolean", "booleanDisplay": "icon" } },
+          { "Name": "ComputedAt", "DisplayName": "Computed", "orderIndex": 8, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "ExplanationSummary", "DisplayName": "Explanation", "orderIndex": 9, "width": 280 }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Pivot",
+            "config": {
+              "rowFields": ["ScoreModel", "AnchorEntity"],
+              "columnFields": ["TrendDirection"],
+              "values": [
+                { "field": "NormalizedScore", "op": "avg", "label": "Avg Score", "format": "number", "decimals": 1 },
+                { "field": "Delta", "op": "avg", "label": "Avg Delta", "format": "number", "decimals": 1 },
+                { "field": "DataCompleteness", "op": "avg", "label": "Completeness", "format": "percent", "decimals": 0 },
+                { "field": "ID", "op": "count", "label": "Scored Records", "format": "integer" }
+              ],
+              "showGrandTotals": true,
+              "showSubtotals": true,
+              "cellVisualization": "heatmap",
+              "colorScale": "traffic-light",
+              "iconSet": "arrows"
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "ScoreModel": "count",
+                "NormalizedScore": "avg",
+                "Delta": "avg"
+              },
+              "conditionalFormatRules": [
+                { "id": "score-trend-up", "field": "TrendDirection", "style": "badge", "op": "eq", "value": "Up", "tone": "success" },
+                { "id": "score-trend-down", "field": "TrendDirection", "style": "badge", "op": "eq", "value": "Down", "tone": "error" },
+                { "id": "score-trend-flat", "field": "TrendDirection", "style": "badge", "op": "eq", "value": "Flat", "tone": "neutral" },
+                { "id": "score-stale", "field": "IsStale", "style": "badge", "op": "eq", "value": true, "tone": "warning" }
+              ],
+              "masterDetail": {
+                "enabled": true,
+                "layout": "tabbed",
+                "maxDepth": 2,
+                "panels": [
+                  {
+                    "id": "score-contributions",
+                    "type": "related-view",
+                    "title": "Factor Contributions",
+                    "relatedEntityName": "MJ_BizApps_Sonar: Score Factor Contributions",
+                    "foreignKeyField": "ScoreID",
+                    "viewType": "Grid",
+                    "maxRows": 50
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "48E71680-91B8-49CC-8A7C-53E9DF7D67C9"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Band Transitions",
+      "Name": "Score Band Transitions — Upgrades vs. Downgrades",
+      "Description": "Daily stacked bar chart comparing Improving versus Worsening score band transitions with click-to-drill-down triage for unhandled worsening alerts.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"OccurredAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Chart",
+      "GridState": {
+        "sortSettings": [
+          { "field": "OccurredAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "OccurredAt", "DisplayName": "Occurred", "orderIndex": 0, "width": 165, "pinned": "left", "format": { "type": "datetime", "dateFormat": "medium" } },
+          { "Name": "ScoreModel", "DisplayName": "Score Model", "orderIndex": 1, "width": 220 },
+          { "Name": "Direction", "DisplayName": "Direction", "orderIndex": 2, "width": 120 },
+          { "Name": "Handled", "DisplayName": "Handled", "orderIndex": 3, "width": 95, "format": { "type": "boolean", "booleanDisplay": "icon" } },
+          { "Name": "AnchorRecordID", "DisplayName": "Record ID", "orderIndex": 4, "width": 180 }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Chart",
+            "config": {
+              "chartType": "bar",
+              "categoryField": "OccurredAt",
+              "dateBucket": "day",
+              "seriesField": "Direction",
+              "valueField": "ID",
+              "op": "count",
+              "stacked": true,
+              "sortBy": "category",
+              "valueFormat": "integer",
+              "legendPosition": "bottom",
+              "showDataLabels": false
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "ScoreModel": "count"
+              },
+              "conditionalFormatRules": [
+                { "id": "trans-improving", "field": "Direction", "style": "badge", "op": "eq", "value": "Improving", "tone": "success" },
+                { "id": "trans-worsening", "field": "Direction", "style": "badge", "op": "eq", "value": "Worsening", "tone": "error" },
+                { "id": "trans-unhandled", "field": "Handled", "style": "badge", "op": "eq", "value": false, "tone": "warning" }
+              ]
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "845D49FE-9D87-4044-A659-93972C311D2A"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Factor Contributions",
+      "Name": "Score Factor Contributions — Signal Impact Ranking",
+      "Description": "Horizontal bar chart ranking scoring factors by average weighted contribution, paired with a detailed explainability grid showing raw values, percent share, deltas, and missing-data coverage.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"WeightedContribution\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Chart",
+      "GridState": {
+        "sortSettings": [
+          { "field": "WeightedContribution", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "Factor", "DisplayName": "Factor", "orderIndex": 0, "width": 230, "pinned": "left" },
+          { "Name": "RawValue", "DisplayName": "Raw Value", "orderIndex": 1, "width": 110, "format": { "type": "number", "decimals": 2, "align": "right" } },
+          { "Name": "NormalizedValue", "DisplayName": "Normalized", "orderIndex": 2, "width": 115, "format": { "type": "number", "decimals": 2, "align": "right" } },
+          { "Name": "WeightedContribution", "DisplayName": "Contribution", "orderIndex": 3, "width": 120, "format": { "type": "number", "decimals": 2, "align": "right" } },
+          { "Name": "PercentOfTotal", "DisplayName": "% of Total", "orderIndex": 4, "width": 110, "format": { "type": "percent", "decimals": 1, "align": "right" } },
+          { "Name": "ContributionDelta", "DisplayName": "Delta", "orderIndex": 5, "width": 100, "format": { "type": "number", "decimals": 2, "align": "right" } },
+          { "Name": "HadData", "DisplayName": "Had Data", "orderIndex": 6, "width": 95, "format": { "type": "boolean", "booleanDisplay": "icon" } },
+          { "Name": "MissingDataApplied", "DisplayName": "Fallback", "orderIndex": 7, "width": 95, "format": { "type": "boolean", "booleanDisplay": "icon" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Chart",
+            "config": {
+              "chartType": "bar",
+              "orientation": "horizontal",
+              "categoryField": "Factor",
+              "valueField": "WeightedContribution",
+              "op": "avg",
+              "sortBy": "value_desc",
+              "valueFormat": "number",
+              "legendPosition": "hidden",
+              "showDataLabels": true
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "Factor": "count",
+                "WeightedContribution": "avg",
+                "ContributionDelta": "avg"
+              },
+              "conditionalFormatRules": [
+                { "id": "contrib-up", "field": "ContributionDelta", "style": "badge", "op": "gt", "value": 0, "tone": "success" },
+                { "id": "contrib-down", "field": "ContributionDelta", "style": "badge", "op": "lt", "value": 0, "tone": "error" },
+                { "id": "contrib-missing", "field": "MissingDataApplied", "style": "badge", "op": "eq", "value": true, "tone": "warning" }
+              ]
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "DB02D730-3F30-4579-9B83-E929BD4ECFD3"
+    }
+  },
+  {
+    "fields": {
+      "UserID": "@lookup:MJ: Users.Email=not.set@nowhere.com",
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Recompute Runs",
+      "Name": "Score Recompute Runs — Engine Reliability Matrix",
+      "Description": "ScoreModel × Status Pivot table with per-column data bars, status icons, run counts, records scored, average duration (ms), and cost units consumed to surface PartialSuccess or Failed runs.",
+      "CategoryID": null,
+      "IsShared": true,
+      "IsDefault": false,
+      "CustomFilterState": false,
+      "SmartFilterEnabled": false,
+      "FilterState": {
+        "logic": "and",
+        "filters": []
+      },
+      "WhereClause": "",
+      "CustomWhereClause": false,
+      "SortState": "[{\"field\":\"StartedAt\",\"direction\":\"desc\"}]",
+      "ViewTypeID": "@lookup:MJ: View Types.Name=Pivot",
+      "GridState": {
+        "sortSettings": [
+          { "field": "StartedAt", "dir": "desc" }
+        ],
+        "columnSettings": [
+          { "Name": "ScoreModel", "DisplayName": "Score Model", "orderIndex": 0, "width": 220, "pinned": "left" },
+          { "Name": "Status", "DisplayName": "Status", "orderIndex": 1, "width": 125 },
+          { "Name": "TriggerType", "DisplayName": "Trigger", "orderIndex": 2, "width": 115 },
+          { "Name": "Scope", "DisplayName": "Scope", "orderIndex": 3, "width": 135 },
+          { "Name": "RecordsScored", "DisplayName": "Scored", "orderIndex": 4, "width": 95, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "BandTransitions", "DisplayName": "Transitions", "orderIndex": 5, "width": 105, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "DurationMs", "DisplayName": "Duration (ms)", "orderIndex": 6, "width": 120, "format": { "type": "number", "decimals": 0, "thousandsSeparator": true, "align": "right" } },
+          { "Name": "CostUnitsConsumed", "DisplayName": "Cost Units", "orderIndex": 7, "width": 110, "format": { "type": "number", "decimals": 1, "align": "right" } },
+          { "Name": "StartedAt", "DisplayName": "Started", "orderIndex": 8, "width": 165, "format": { "type": "datetime", "dateFormat": "medium" } }
+        ]
+      },
+      "DisplayState": {
+        "defaultMode": "grid",
+        "viewTypeConfigs": [
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Pivot",
+            "config": {
+              "rowFields": ["ScoreModel"],
+              "columnFields": ["Status"],
+              "values": [
+                { "field": "ID", "op": "count", "label": "Runs", "format": "integer" },
+                { "field": "RecordsScored", "op": "sum", "label": "Records Scored", "format": "compact" },
+                { "field": "DurationMs", "op": "avg", "label": "Avg Duration (ms)", "format": "integer" },
+                { "field": "CostUnitsConsumed", "op": "sum", "label": "Cost Units", "format": "number", "decimals": 1 }
+              ],
+              "showGrandTotals": true,
+              "showSubtotals": false,
+              "cellVisualization": "databars",
+              "colorScale": "distinct-columns",
+              "colorByColumn": true,
+              "iconSet": "check-warn-x"
+            }
+          },
+          {
+            "viewTypeId": "@lookup:MJ: View Types.Name=Grid",
+            "config": {
+              "density": "comfortable",
+              "showColumnFilters": false,
+              "showTotalsFooter": true,
+              "columnSummaries": {
+                "ScoreModel": "count",
+                "RecordsScored": "sum",
+                "BandTransitions": "sum",
+                "CostUnitsConsumed": "sum"
+              },
+              "conditionalFormatRules": [
+                { "id": "rrun-succeeded", "field": "Status", "style": "badge", "op": "eq", "value": "Succeeded", "tone": "success" },
+                { "id": "rrun-partial", "field": "Status", "style": "badge", "op": "eq", "value": "PartialSuccess", "tone": "warning" },
+                { "id": "rrun-running", "field": "Status", "style": "badge", "op": "eq", "value": "Running", "tone": "info" },
+                { "id": "rrun-failed", "field": "Status", "style": "badge", "op": "eq", "value": "Failed", "tone": "error" }
+              ]
+            }
+          }
+        ]
+      },
+      "ApprovalStatus": "Approved"
+    },
+    "primaryKey": {
+      "ID": "576EEAD5-22C7-4108-AD02-8DF1D6D73DC0"
+    }
+  }
+]
