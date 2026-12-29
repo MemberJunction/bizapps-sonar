@@ -911,3 +911,101 @@ mj-filter-builder {
     overflow: hidden !important;
 }
 
+/* ============================================================ Responsive mobile layout */
+@media (max-width: 768px) {
+    .sonar-page {
+        padding: 1rem;
+        gap: 1rem;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+    .sonar-page__header,
+    .sonar-page__body {
+        min-width: 0;
+    }
+    .sonar-page__header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+    .sonar-page__heading {
+        min-width: 0;
+    }
+    .sonar-page__heading > div {
+        min-width: 0;
+    }
+    .sonar-page__actions {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .sonar-page__body {
+        overflow-y: visible;
+        padding-right: 0;
+        flex: 1 0 auto;
+    }
+    .sonar-page__body.sonar-with-rail {
+        overflow: visible;
+        flex-direction: column;
+    }
+    .sonar-with-rail {
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
+    }
+    .sonar-with-rail__main {
+        flex: 1 0 auto;
+        height: auto;
+        overflow: visible;
+        padding-right: 0;
+    }
+    .sonar-card__head {
+        flex-wrap: wrap;
+    }
+    .sonar-fb__bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+    .sonar-fb__actions {
+        flex-wrap: wrap;
+    }
+    .sonar-segmented {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+    .sonar-modal {
+        padding: 0.75rem;
+    }
+    .sonar-modal__panel,
+    .sonar-modal__panel--lg,
+    .sonar-modal__panel--xl {
+        padding: 1rem;
+        max-height: calc(100vh - 1.5rem);
+        height: auto;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-card {
+        padding: 1rem;
+    }
+    .sonar-stat {
+        padding: 0.85rem 1rem;
+    }
+    .sonar-wf__label {
+        width: 5.5rem;
+        flex-shrink: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .sonar-wf__why {
+        margin-left: 0;
+    }
+    .sonar-donut-wrap {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+

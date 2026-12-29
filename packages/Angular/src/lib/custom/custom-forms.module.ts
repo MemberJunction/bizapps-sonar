@@ -23,6 +23,8 @@ import { SonarFilterBarComponent } from './shared/filter-bar/sonar-filter-bar.co
 import { SonarSearchFieldComponent } from './shared/filter-bar/sonar-search-field.component';
 import { SonarRangeFilterComponent } from './shared/filter-bar/sonar-range-filter.component';
 import { SonarToggleFilterComponent } from './shared/filter-bar/sonar-toggle-filter.component';
+// Standalone: the shared "why this score" breakdown (Engagement drill-down + record scores panel).
+import { SonarScoreBreakdownComponent } from './shared/score-breakdown/sonar-score-breakdown.component';
 
 // Feature surfaces (each reachable via a nav DriverClass, except the floating Copilot launcher).
 import { SonarPortfolioResourceComponent } from './features/portfolio/sonar-portfolio-resource.component';
@@ -77,6 +79,7 @@ import { SonarVersionHistoryComponent } from './features/model-builder/builders/
     ],
     imports: [
         CommonModule,
+        SonarScoreBreakdownComponent,
         FormsModule,
         MJComboboxComponent,
         MJButtonDirective,

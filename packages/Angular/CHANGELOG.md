@@ -1,5 +1,50 @@
 # @mj-biz-apps/sonar-ng
 
+## 7.1.0
+
+### Minor Changes
+
+- 7fcb3f7: Expose three additional compiled Home and dashboard widgets (`SonarPortfolioHealthWidget`, `SonarActiveModelsWidget`, and `SonarRecentMoversWidget`) built exclusively with `@memberjunction/ui-primitives-core/angular`, register them under `MJ: Components` in `metadata/applications/.sonar-application.json`, export their tree-shaking retention hooks from `LoadSonarClient()`, and add unit and DOM test suites.
+- 8236455: Add `<sonar-record-scores>`, a standalone component that shows every live model's score for one record of any anchor entity, each card expandable to its "Why this score" breakdown. Sonar doesn't place it on any form itself; a host app that knows its anchor entities wraps it in a form-panel contribution (MJ forms architecture). The breakdown is now one shared `<sonar-score-breakdown>` component, which the Engagement Manager drill-down also uses.
+
+### Patch Changes
+
+- 9f73454: Add responsive mobile layouts (`<= 768px` and `<= 640px`) across Sonar Angular surfaces and dashboard widgets (Model Builder, Engagement Manager, Portfolio, Score Band Builder, Model Setup, Publish Snapshot, Overview, Admin Ops, Factor Builder, Signal Studio, Active Alerts Widget, and Signal Health Widget) while preserving desktop (`1440px`) layouts unchanged.
+- d8212cc: Migrate Sonar Angular user preferences (`CurrentModelService`, `SonarAssistantConversationService`, `SonarOverviewResourceComponent`, and `SonarFactorSmithService`) from browser `localStorage` to `UserInfoEngine.Instance` (`MJ: User Settings`) and remove the disabled `localStorage` version-history seam for clean Web and Desktop/Electron workspace isolation.
+  - @mj-biz-apps/sonar-entities@7.1.0
+
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+- 12ff393: Register the compiled `SonarActiveAlertsWidget` and `SonarSignalHealthWidget` dashboard parts in `metadata/applications/.sonar-application.json` under `relatedEntities["MJ: Components"]` for central Part Gallery discovery and lazy loading.
+- f53fe21: Add `SonarActiveAlertsWidgetComponent` (`@RegisterClass(BaseDashboardPart, 'SonarActiveAlertsWidget')`) implementing `WidgetHostProps` and `WidgetDiscoveryMetadata` (`home`, `dashboard`, and `desktop-widget` surfaces) composed strictly from `@memberjunction/ui-primitives-core/angular`, alongside the shared `BaseSonarWidgetComponent` harness and `@memberjunction/ui-primitives-core` / `@memberjunction/ng-dashboard-viewer` `^6.3.0-edge.1` peer dependencies.
+- 1997794: Add `SonarSignalHealthWidgetComponent` (`@RegisterClass(BaseDashboardPart, 'SonarSignalHealthWidget')`) implementing `WidgetHostProps` and `WidgetDiscoveryMetadata` (`home`, `dashboard`, `mobile`, and `tray` surfaces, `icon: 'fa-solid fa-signal'`, `sourceApp: 'Sonar'`) composed strictly from `@memberjunction/ui-primitives-core/angular`, exported from `public-api.ts` and retained in `LoadSonarClient()`.
+
+### Patch Changes
+
+- 0a008af: Replace `apexcharts` and `ng-apexcharts` with `@memberjunction/ng-charts` (`MJBarChartComponent`, `MJDonutChartComponent`, `MJAreaChartComponent`) in Sonar Portfolio, using semantic `--mj-*` status tokens and removing custom ApexCharts dark-mode CSS overrides.
+- 46c9383: Scope `SonarSignalHealthWidgetComponent` factor contribution telemetry queries to the active model's `ModelFactorID` or `FactorID` set and align widget Vitest specs with `StubRunViewRow`.
+- 2d0684b: Bind `Get Records` and `Get Record` core read actions to the Chief of Staff `Sonar` skill for RLS-safe entity inspection, update the Chief of Staff skill action-binding unit test, and tighten the Admin Operations recompute runs table spacing so status pills and cost units never wrap or clip at 1440px.
+- 548fdf8: Add shared `SonarEngineBase` (`BaseEngine` + `BaseSingleton` + `@RegisterForStartup`) for bounded Sonar configuration/taxonomy caching with active `ProviderToUse`, RLS-aware `CacheLocal`, `CanRead` gating, `ObserveProperty` streams, and O(1) lookup helpers; collapse unbatched `RunView` waterfalls and N+1 loops into `RunViews` batches with `ResultType: 'simple'` + `Fields`; replace raw SQL subquery in `ScorePersister` with RLS-safe two-step chunked reads; and document the 5-Rule BizApps Performance & Caching Standard in `CLAUDE.md` and `AGENTS.md`.
+- 06bd3ec: Engagement Manager: add an "Open record" button to the score details pane that opens the scored record in Explorer, for any model's anchor entity (People, Organizations, …).
+- Updated dependencies [da887f9]
+- Updated dependencies [465426b]
+- Updated dependencies [ca6b819]
+- Updated dependencies [dc8d240]
+- Updated dependencies [03cb5ef]
+- Updated dependencies [7ec598b]
+- Updated dependencies [31a7cdc]
+- Updated dependencies [e9cacf6]
+- Updated dependencies [548fdf8]
+  - @mj-biz-apps/sonar-entities@7.0.0
+
 ## 0.7.0
 
 ### Minor Changes

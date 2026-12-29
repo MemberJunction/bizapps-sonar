@@ -15,12 +15,20 @@
     "score-bands",
     "actions",
     "remote-operations",
-    "chief-of-staff-skills"
+    "chief-of-staff-skills",
+    "entity-access-policies",
+    "row-level-security-filters",
+    "queries",
+    "user-views",
+    "resource-permissions"
   ],
   "sqlLogging": {
     "enabled": true,
     "outputDirectory": "./sql_logging",
-    "filterPatterns": ["*spCreateAIPromptRun*", "*spUpdateAIPromptRun*"],
+    "filterPatterns": [
+      "*spCreateAIPromptRun*",
+      "*spUpdateAIPromptRun*"
+    ],
     "filterType": "exclude",
     "formatAsMigration": true
   },

@@ -1005,3 +1005,93 @@
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
+
+/* ── Mobile responsive stacking (<=768px) ──────────────────────────────────── */
+@media (max-width: 768px) {
+    .sonar-page__body.sonar-cockpit,
+    .sonar-page__body.sonar-cockpit--collapsed {
+        flex: 1 0 auto;
+        height: auto;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr) !important;
+        overflow: visible;
+    }
+    .sonar-cockpit__rail {
+        border-right: none;
+        overflow: visible;
+    }
+    .sonar-cockpit__deck {
+        border-right: none;
+        border-bottom: 1px solid var(--mb-border);
+        overflow: visible;
+    }
+    .sonar-cockpit__sandbox {
+        overflow: visible;
+    }
+    .sonar-deck__rubric {
+        overflow: visible;
+        padding: 0.75rem 0;
+    }
+    .sonar-deck__tab-body {
+        flex: 0 0 auto;
+        overflow: visible;
+    }
+    .sonar-deck__bottom-panel {
+        max-height: none;
+        height: auto;
+    }
+    .sonar-builder-tabs {
+        overflow-x: auto;
+        padding: 0;
+        -webkit-overflow-scrolling: touch;
+    }
+    .sonar-builder-tab {
+        white-space: nowrap;
+        padding: 0.55rem 0.75rem;
+    }
+    .sonar-mobile-tab-bar {
+        display: flex;
+    }
+    .sonar-cockpit__sandbox--mobile-hidden {
+        display: none;
+    }
+    .sonar-kbd {
+        display: none;
+    }
+    .sonar-bandpop {
+        left: 0;
+        right: 0;
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-factor-row {
+        grid-template-columns: 8px 0.9rem minmax(0, 1fr) auto;
+        gap: 0.45rem;
+        padding: 0.55rem 0.5rem;
+        border-color: var(--mb-border);
+    }
+    .sonar-factor-row__weight {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding-left: 1.5rem;
+        width: 100%;
+    }
+    .sonar-factor-row__slider {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+    .sonar-src-row {
+        grid-template-columns: 8px 0.9rem minmax(0, 1fr) auto;
+    }
+    .sonar-src-row__alias {
+        grid-column: 3 / -1;
+        grid-row: 2;
+    }
+    .sonar-sandbox__section {
+        padding: 0.75rem 0;
+    }
+}

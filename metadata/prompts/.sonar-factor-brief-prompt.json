@@ -1,0 +1,37 @@
+[
+  {
+    "fields": {
+      "Name": "Sonar Factor Action Brief",
+      "Description": "Sonar factor-action authoring brief handed to ActionSmith when creating or refining custom Runtime scoring signals.",
+      "TemplateID": "A17468E9-6944-44CF-8F88-4773F715008D",
+      "TypeID": "@lookup:MJ: AI Prompt Types.Name=Chat",
+      "Status": "Active",
+      "ResponseFormat": "Any",
+      "MinPowerRank": 15,
+      "SelectionStrategy": "Default",
+      "AIModelTypeID": "E8A5CCEC-6A37-EF11-86D4-000D3A4E707E",
+      "PowerPreference": "Highest",
+      "ParallelizationMode": "None",
+      "OutputType": "string",
+      "ValidationBehavior": "Warn",
+      "MaxRetries": 0,
+      "RetryDelayMS": 0,
+      "RetryStrategy": "Fixed",
+      "EnableCaching": false,
+      "PromptRole": "User",
+      "PromptPosition": "First",
+      "IncludeLogProbs": false,
+      "FailoverStrategy": "SameModelDifferentVendor",
+      "FailoverMaxAttempts": 3,
+      "FailoverDelaySeconds": 5,
+      "FailoverModelStrategy": "PreferSameModel",
+      "FailoverErrorScope": "All",
+      "PrefillFallbackMode": "Ignore",
+      "RequireSpecificModels": false,
+      "SkipEmbeddings": false
+    },
+    "primaryKey": {
+      "ID": "ED969292-0DD7-4B05-A0D5-5CEF4C622542"
+    }
+  }
+]

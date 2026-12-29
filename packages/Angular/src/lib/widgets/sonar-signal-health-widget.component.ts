@@ -1044,6 +1044,33 @@ export function ComputeSignalHealthSummary(
                 display: flex;
                 justify-content: flex-end;
             }
+
+            @media (max-width: 640px) {
+                .sonar-sh-kpi-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+
+                .sonar-sh-kpi-grid > :last-child:nth-child(odd) {
+                    grid-column: 1 / -1;
+                }
+
+                .sonar-sh-card-header,
+                .sonar-sh-card-header-right {
+                    flex-wrap: wrap;
+                }
+
+                .sonar-sh-row-trailing {
+                    flex-wrap: wrap;
+                    justify-content: flex-end;
+                }
+            }
+
+            @media (max-width: 340px) {
+                .sonar-sh-kpi-grid,
+                .sonar-sh-kpi-grid-compact {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
         `,
     ],
 })

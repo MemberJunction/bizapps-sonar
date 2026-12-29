@@ -1,0 +1,394 @@
+[
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "Name": "ScoreModels: Owner User",
+      "Description": "Grants the ScoreModel owner and reporting-chain managers CRUD/Share access with Status visibility tiers (Draft=0, Active/Paused/Archived=1).",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "User",
+      "PrincipalIDField": "OwnerUserID",
+      "VisibilityField": "Status",
+      "VisibilityTierMapJSON": "{\"Active\":1,\"Archived\":1,\"Draft\":0,\"Paused\":1}",
+      "DefaultMaxVisibilityTier": 0,
+      "InheritUpHierarchy": true,
+      "PropagatesToLinked": true,
+      "CanRead": true,
+      "CanUpdate": true,
+      "CanDelete": true,
+      "CanShare": true,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "4FBE82C8-4D81-44AF-8100-1859CFF353A3"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Model Versions",
+      "Name": "ScoreModelVersions: Parent ScoreModel Inherit",
+      "Description": "Inherits access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "398E1BC3-744C-40BF-A8EA-62190D88D01D"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Model Versions",
+      "Name": "ScoreModelVersions: Publisher User",
+      "Description": "Grants the publisher user and reporting-chain managers Read access.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Model Versions",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "User",
+      "PrincipalIDField": "PublishedByUserID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": true,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "32AA1D59-837D-4E8D-9436-0497197F0177"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Model Related Entities",
+      "Name": "ModelRelatedEntities: Parent ScoreModel Inherit",
+      "Description": "Inherits workspace/owner access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "B4A6AD2C-02C7-4FDF-8B55-EE39DBAF663D"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Model Factors",
+      "Name": "ModelFactors: Parent ScoreModel Inherit",
+      "Description": "Inherits workspace/owner access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "A644F8DC-1B31-400A-B692-C9C10B2A6901"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Scores",
+      "Name": "Scores: Parent ScoreModel Inherit",
+      "Description": "Inherits workspace/owner access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "82FB5A7F-FB77-4CC6-864A-7162E9F64667"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Histories",
+      "Name": "ScoreHistories: Parent ScoreModel Inherit",
+      "Description": "Inherits workspace/owner access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "C1F0BB36-509E-4E0A-AE50-F0DFCFB26434"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Recompute Runs",
+      "Name": "ScoreRecomputeRuns: Parent ScoreModel Inherit",
+      "Description": "Inherits workspace/owner access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "2A717DE7-10A6-4BD6-A2B1-3B31BA5571CD"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Band Transitions",
+      "Name": "ScoreBandTransitions: Parent ScoreModel Inherit",
+      "Description": "Inherits workspace/owner access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "936ECD3B-D066-459E-ADE8-57B51C77ADAB"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Factors",
+      "Name": "Factors: Parent ScoreModel Inherit",
+      "Description": "Inherits access from the parent ScoreModel for model-scoped factors.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "82E51E9E-9DE2-464A-B07E-0E7C01C0DF57"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Factors",
+      "Name": "Factors: Approved Library Factor Public",
+      "Description": "Allows reading Approved shared library factors (ScoreModelID IS NULL).",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Factors",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "Public",
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 3,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": "[{\"Field\":\"ScoreModelID\",\"Op\":\"IS NULL\"},{\"Field\":\"PromotionState\",\"Op\":\"=\",\"Values\":[\"Approved\"]}]",
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "89FE0956-A0FE-4D81-8015-F462BAA917F5"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Factor Contributions",
+      "Name": "ScoreFactorContributions: Parent Score Inherit",
+      "Description": "Inherits access from the parent Score (and enclosing ScoreModel).",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Scores",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "07BD96E4-E845-4999-B4D1-CDA19C12BA21"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Model Audit Events",
+      "Name": "ScoreModelAuditEvents: Parent ScoreModel Inherit",
+      "Description": "Inherits access from the parent ScoreModel via ScoreModelID.",
+      "PolicyKind": "ParentInherit",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Models",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": null,
+      "PrincipalIDField": null,
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": false,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": "ScoreModelID",
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 10
+    },
+    "primaryKey": {
+      "ID": "B02F7054-602A-436E-8C99-8DDC4E8D760E"
+    }
+  },
+  {
+    "fields": {
+      "EntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Model Audit Events",
+      "Name": "ScoreModelAuditEvents: Actor User",
+      "Description": "Grants the audit actor user and reporting-chain managers Read access.",
+      "PolicyKind": "Owner",
+      "SourceEntityID": "@lookup:MJ: Entities.Name=MJ_BizApps_Sonar: Score Model Audit Events",
+      "TargetRecordField": "ID",
+      "PrincipalSourceType": "User",
+      "PrincipalIDField": "ChangedByUserID",
+      "VisibilityField": null,
+      "VisibilityTierMapJSON": null,
+      "DefaultMaxVisibilityTier": 1,
+      "InheritUpHierarchy": true,
+      "PropagatesToLinked": false,
+      "CanRead": true,
+      "CanUpdate": false,
+      "CanDelete": false,
+      "CanShare": false,
+      "ParentEntityField": null,
+      "ConditionRulesJSON": null,
+      "IsActive": true,
+      "Sequence": 20
+    },
+    "primaryKey": {
+      "ID": "F1534887-F899-447D-8DF3-6361A54AF773"
+    }
+  }
+]

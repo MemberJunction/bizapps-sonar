@@ -489,6 +489,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     private isFilterComplete(node: CompositeFilterDescriptor): boolean {
         return node.filters.every((child) => {
             if (IsCompositeFilter(child)) return this.isFilterComplete(child);
+            if (!('operator' in child)) return true;
             if (NULL_FILTER_OPERATORS.has(child.operator)) return true;
             const value = child.value;
             if (value === undefined || value === null || value === "") return false;

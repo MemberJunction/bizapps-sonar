@@ -54,6 +54,11 @@ interface ContributionReadRow {
     DetailJSON: string | null;
 }
 
+/** A Score row read for one record across every model (adds the model the score belongs to). */
+interface RecordScoreReadRow extends ScoreReadRow {
+    ScoreModelID: string;
+}
+
 interface VersionNumberRow {
     ID: string;
     VersionNumber: number;
@@ -124,6 +129,12 @@ export interface ScoredMember {
     trendDirection: TrendDirection | null;
     /** The model version that produced this score (null if unresolved) — for the "scored by vN" badge. */
     versionNumber: number | null;
+}
+
+/** One scoring model's current score for a single record — backs the record-level scores panel. */
+export interface RecordScore extends ScoredMember {
+    modelId: string;
+    modelName: string;
 }
 
 /** One point in a member's score history — drives the drill-down sparkline. */
@@ -545,6 +556,37 @@ export class ScoreReadService {
             }
         }
         return { names, versionById };
+    }
+
+    /**
+     * Every live model's current score for ONE record (any anchor entity), sorted by model name.
+     * Only Active and Paused models count: a Draft or Archived model's leftover scores are not
+     * shown. Bands, names and version numbers resolve through the same path as the triage list.
+     */
+    public async scoresForRecord(anchorEntityId: string, anchorRecordId: string): Promise<RecordScore[]> {
+        await SonarEngineBase.Instance.Config(false);
+        const result = await new RunView().RunView<RecordScoreReadRow>({
+            EntityName: SCORE,
+            ExtraFilter: `AnchorEntityID='${sqlString(anchorEntityId)}' AND AnchorRecordID='${sqlString(anchorRecordId)}'`,
+            Fields: [...SCORE_ROW_FIELDS, "ScoreModelID"],
+            ResultType: "simple",
+        });
+        const rows = (result.Success ? result.Results ?? [] : []).filter((r) => this.isLiveModel(r.ScoreModelID));
+        if (rows.length === 0) return [];
+        const members = await this.toScoredMembers(rows);
+        return members
+            .map((m, i) => ({ ...m, modelId: rows[i].ScoreModelID, modelName: this.modelName(rows[i].ScoreModelID) }))
+            .sort((a, b) => a.modelName.localeCompare(b.modelName));
+    }
+
+    /** Active and Paused models publish scores; Draft and Archived ones are hidden from record views. */
+    private isLiveModel(modelId: string): boolean {
+        const status = SonarEngineBase.Instance.GetModelById(modelId)?.Status;
+        return status === "Active" || status === "Paused";
+    }
+
+    private modelName(modelId: string): string {
+        return SonarEngineBase.Instance.GetModelById(modelId)?.Name ?? "Scoring model";
     }
 
     /** The version number for one version ID (the model's current version) — to compare against

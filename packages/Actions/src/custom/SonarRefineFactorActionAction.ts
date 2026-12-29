@@ -4,7 +4,7 @@ import { SonarActionBase } from "./SonarActionBase";
 import { RegisterClass } from "@memberjunction/global";
 import { Metadata, RunView, UserInfo } from "@memberjunction/core";
 import { MJActionEntity } from "@memberjunction/core-entities";
-import { ACTIONSMITH, FACTOR_BRIEF, loadActionSmith, fireActionSmithDetached } from "./actionsmith.shared";
+import { ACTIONSMITH, loadActionSmithAndFactorBrief, fireActionSmithDetached } from "./actionsmith.shared";
 
 /** How far back to widen the "freshly authored" window, to absorb clock skew between us and the DB. */
 const CLOCK_SKEW_MS = 5000;
@@ -36,10 +36,15 @@ export class SonarRefineFactorActionAction extends SonarActionBase {
             const target = await this.loadAction(targetActionId, params.ContextUser);
             if (!target) return this.fail(params, "NOT_FOUND", `No action found for ID '${targetActionId}'.`);
 
-            const agent = await loadActionSmith(params.ContextUser);
-            if (!agent) return this.fail(params, "NOT_FOUND", `'${ACTIONSMITH}' agent not found in this environment.`);
-
-            const content = this.buildRevisionPrompt(target.Name, target.Code ?? "", feedback);
+            const { agent, content } = await loadActionSmithAndFactorBrief(
+                {
+                    existingSignalName: target.Name,
+                    feedback,
+                    currentCode: target.Code ?? "",
+                },
+                params.ContextUser,
+            );
+            if (!agent || !content) return this.fail(params, "NOT_FOUND", `'${ACTIONSMITH}' agent not found in this environment.`);
             // Capture the cutoff BEFORE firing — the scratch row the agent authors is created after this.
             const sinceIso = new Date(Date.now() - CLOCK_SKEW_MS).toISOString();
 
@@ -54,20 +59,6 @@ export class SonarRefineFactorActionAction extends SonarActionBase {
         } catch (e: unknown) {
             return this.fail(params, "ERROR", e instanceof Error ? e.message : String(e));
         }
-    }
-
-    /** The revision brief: the factor contract + the existing code + the requested change. */
-    private buildRevisionPrompt(name: string, currentCode: string, feedback: string): string {
-        return `${FACTOR_BRIEF}Improve the EXISTING signal "${name}". Keep the same input/output contract; \
-return the full, corrected code (not a diff).
-
-Requested change:
-${feedback}
-
-Current code:
-\`\`\`javascript
-${currentCode}
-\`\`\``;
     }
 
     /**

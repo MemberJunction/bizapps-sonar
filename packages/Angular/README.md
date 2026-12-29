@@ -29,6 +29,33 @@ Monitors Sonar scoring signal governance, recompute execution health, validation
 - **Settings**: Optional `modelId` (UUID), `maxItems` (default `8`, cap `25`), `degradedOnly` (`boolean`, default `false`), and `staleDays` (default `30`, max `365`).
 - **Upward Intents**: Routes row selection through `BaseDashboardPart.NavigationRequested` / `WidgetHostProps.onOpenRecord` / `NavigationService` (opens `MJ_BizApps_Sonar: Factors` for the selected signal).
 
+### `SonarPortfolioHealthWidgetComponent` (`SonarPortfolioHealthWidget`)
+
+Displays score band distribution, average score, healthy/at-risk share, and stale score count across active Sonar scoring models using cached `SonarEngineBase` model/band taxonomy and `RunViews` (`ResultType: 'simple'`) over `MJ_BizApps_Sonar: Scores`.
+
+- **Registration & Discovery**: `@RegisterClass(BaseDashboardPart, 'SonarPortfolioHealthWidget')`, `WidgetDiscoveryMetadata` (`id: 'SonarPortfolioHealthWidget'`, `kind: 'compiled-angular'`, `classRegistrationKey: 'SonarPortfolioHealthWidget'`, `supportedSurfaces: ['home', 'dashboard', 'desktop-widget']`, `icon: 'fa-solid fa-layer-group'`, `category: 'Portfolio & Health'`, `defaultSpan: { colSpan: 6, rowSpan: 2 }`, `sourceApp: 'Sonar'`), retained against tree-shaking via `LoadSonarClient()`.
+- **UI Primitives**: Composed strictly from `@memberjunction/ui-primitives-core/angular` (`mj-surface Level="bare" [Frameless]="true" Padding="none"`, `mj-stat-tile`, `mj-card`, `mj-row`, `mj-badge`, `mj-icon`) with `--mj-*` CSS design tokens.
+- **Settings**: Optional `modelId` (UUID) and `showEmptyBands` (`boolean`, default `false`).
+- **Upward Intents**: Routes band row selection through `BaseDashboardPart.NavigationRequested` / `WidgetHostProps.onOpenRecord` / `NavigationService`.
+
+### `SonarActiveModelsWidgetComponent` (`SonarActiveModelsWidget`)
+
+Summarizes Sonar scoring models, lifecycle statuses, wired signal counts, and latest recompute run health using cached `SonarEngineBase` model/model-factor taxonomy and `RunViews` (`ResultType: 'simple'`) over `MJ_BizApps_Sonar: Score Recompute Runs`.
+
+- **Registration & Discovery**: `@RegisterClass(BaseDashboardPart, 'SonarActiveModelsWidget')`, `WidgetDiscoveryMetadata` (`id: 'SonarActiveModelsWidget'`, `kind: 'compiled-angular'`, `classRegistrationKey: 'SonarActiveModelsWidget'`, `supportedSurfaces: ['home', 'dashboard', 'mobile', 'tray']`, `icon: 'fa-solid fa-sliders'`, `category: 'Models & Governance'`, `defaultSpan: { colSpan: 6, rowSpan: 2 }`, `sourceApp: 'Sonar'`), retained against tree-shaking via `LoadSonarClient()`.
+- **UI Primitives**: Composed strictly from `@memberjunction/ui-primitives-core/angular` (`mj-surface Level="bare" [Frameless]="true" Padding="none"`, `mj-stat-tile`, `mj-card`, `mj-row`, `mj-badge`, `mj-icon`) with `--mj-*` CSS design tokens.
+- **Settings**: Optional `activeOnly` (`boolean`, default `false`) and `maxItems` (default `8`, cap `25`).
+- **Upward Intents**: Routes row selection through `BaseDashboardPart.NavigationRequested` / `WidgetHostProps.onOpenRecord` / `NavigationService` (opens `MJ_BizApps_Sonar: Score Models`).
+
+### `SonarRecentMoversWidgetComponent` (`SonarRecentMoversWidget`)
+
+Highlights the biggest recent score drops and gains across Sonar scoring models using batched `RunViews` (`ResultType: 'simple'`) over `MJ_BizApps_Sonar: Scores` with optional anchor display-name enrichment.
+
+- **Registration & Discovery**: `@RegisterClass(BaseDashboardPart, 'SonarRecentMoversWidget')`, `WidgetDiscoveryMetadata` (`id: 'SonarRecentMoversWidget'`, `kind: 'compiled-angular'`, `classRegistrationKey: 'SonarRecentMoversWidget'`, `supportedSurfaces: ['home', 'dashboard', 'desktop-widget']`, `icon: 'fa-solid fa-chart-line'`, `category: 'Engagement & Trends'`, `defaultSpan: { colSpan: 6, rowSpan: 2 }`, `sourceApp: 'Sonar'`), retained against tree-shaking via `LoadSonarClient()`.
+- **UI Primitives**: Composed strictly from `@memberjunction/ui-primitives-core/angular` (`mj-surface Level="bare" [Frameless]="true" Padding="none"`, `mj-stat-tile`, `mj-card`, `mj-metric`, `mj-row`, `mj-badge`, `mj-icon`) with `--mj-*` CSS design tokens.
+- **Settings**: Optional `modelId` (UUID), `direction` (`'all' | 'fallers' | 'risers'`, default `'all'`), and `maxItems` (default `8`, cap `25`).
+- **Upward Intents**: Routes row selection through `BaseDashboardPart.NavigationRequested` / `WidgetHostProps.onOpenRecord` / `NavigationService` (opens `MJ_BizApps_Sonar: Scores`).
+
 ## Sonar surfaces (implemented & planned)
 
 The Sonar UI surfaces described in [`/plans/plan.md` §9](../../plans/plan.md) — Model Builder, Engagement Manager, Admin/Ops, Overview, Portfolio, Signal Studio, and compiled dashboard widgets — are exposed through `BaseResourceComponent` and `BaseDashboardPart` driver classes registered in this package.
