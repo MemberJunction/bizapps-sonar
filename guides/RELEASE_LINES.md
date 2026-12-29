@@ -146,20 +146,46 @@ as out of order.
 
 When upgrading hosts to a new line:
 
-1. **One-time out-of-order upgrade run (host step):** During the major-version upgrade to the new
-   line, run `mj migrate` once with `outOfOrder` enabled (for example, `Migrations.OutOfOrder: true`
-   for that upgrade run only), then return `outOfOrder` to `false` for normal operation. Skyway
-   applies the skipped migrations and leaves `validate` clean. Because the new line keeps `next`'s
-   original migration files and timestamps intact, this works without mutating `next` databases and
-   handles multiple older lines that skipped different migrations.
+1. **One-time out-of-order upgrade run (host step):** `mj app upgrade` builds its Skyway config
+   without `outOfOrder` (Open App schemas leave `outOfOrder` off), so hosts apply the skipped
+   migrations with `mj migrate` before running `mj app upgrade`:
+   1. Place the new release's `migrations/` directory on disk.
+   2. Temporarily add `outOfOrder: true` to `mj.config.cjs` (do not commit it).
+   3. Run `mj migrate --schema <app schema> --dir <the new release's migrations/>` so Skyway applies
+      the skipped migrations out of order and leaves `validate` clean.
+   4. Remove `outOfOrder: true` from `mj.config.cjs` for normal operation.
+   5. Run `mj app upgrade` as normal to complete the upgrade.
+   Because the new line keeps `next`'s original migration files and timestamps intact, this works
+   without mutating `next` databases and handles multiple older lines that skipped different
+   migrations.
 2. **Release notes (how hosts are told):** Include this one-time `outOfOrder` upgrade step in the
    new line's `major` changeset (cutting a line step 3) so it ships in the major release notes and
-   CHANGELOG for every host upgrading from an older line.
+   CHANGELOG for every host upgrading from an older line. Use this template text in the `major`
+   changeset (replacing `<app schema>` with this app's schema):
+
+   ````markdown
+   ### Upgrading from an older release line
+
+   If you are upgrading from an older release line that skipped earlier migrations, run a one-time
+   out-of-order migration before `mj app upgrade`:
+
+   1. Have the new release's `migrations/` directory on disk.
+   2. Temporarily set `outOfOrder: true` in `mj.config.cjs` (do not commit this change).
+   3. Run:
+      ```bash
+      mj migrate --schema <app schema> --dir <the new release's migrations/>
+      ```
+   4. Remove `outOfOrder: true` from `mj.config.cjs`.
+   5. Run `mj app upgrade` to finish upgrading the app.
+   ````
+
 3. **Cut-time verification:** Before publishing the new line's first release, test upgrading a
    database built from each supported older line's migrations to the new line with `outOfOrder`
-   enabled and confirm it succeeds cleanly. If a skipped older migration conflicts with a newer
-   migration when run out of order, land a corrective migration on `next` and backport it to the
-   new line before publishing.
+   enabled, and compare the resulting database schema against a fresh database built from `next`'s
+   migrations. Do not check only that the upgrade succeeds without SQL errors: a skipped
+   migration's CodeGen tail applied late can recreate an older view or procedure over a newer one
+   silently. If the upgraded schema differs from the fresh `next` database or the upgrade fails,
+   land a corrective migration on `next` and backport it to the new line before publishing.
 
 ## Not settled yet
 
