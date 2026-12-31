@@ -157,6 +157,7 @@ pnpm run check:pg-parity                      # Verify MSSQL <-> PostgreSQL migr
 
 ## Further Reading
 
+- **[Built-In Data Explorer Views (`docs/BUILT_IN_VIEWS.md`)](docs/BUILT_IN_VIEWS.md)** — Out-of-the-box views catalog, workflows, stable deep links, and admin governance
 - **[Showcase Guide (`docs/SHOWCASE_GUIDE.md`)](docs/SHOWCASE_GUIDE.md)** — Detailed International Cheese Federation walkthrough
 - **[README Screenshots Playbook (`docs/README_SCREENSHOTS_PLAYBOOK.md`)](docs/README_SCREENSHOTS_PLAYBOOK.md)** — How to re-seed and refresh screenshots
 - **[Product Plan & Architecture (`plans/plan.md`)](plans/plan.md)** — Data model, scoring pipeline, and roadmap

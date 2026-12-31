@@ -5,7 +5,7 @@ import {
     RecordSetProcessor,
 } from "@memberjunction/record-set-processor";
 import { ArraySource } from "@memberjunction/record-set-processor-base";
-import type { RecordRef, RecordResult } from "@memberjunction/record-set-processor-base";
+import type { RecordRef, RecordResult, RecordSetProcessOptions } from "@memberjunction/record-set-processor-base";
 import {
     mjBizAppsSonarScoreModelEntity,
     mjBizAppsSonarScoreEntity,
@@ -54,7 +54,7 @@ function escapeSqlString(value: string): string {
  * configured workflow that never ran.
  *
  * Going through `Save()` costs round trips. Measured on a 2,000-member model (4 row-writes each):
- * set-based ~2.5s, this path ~78s at `maxConcurrency` 1 and ~17s at 10. That is the price of a
+ * set-based ~2.5s, this path ~78s at `MaxConcurrency` 1 and ~17s at 10. That is the price of a
  * correct write, and for a scheduled recompute it is the right trade — plus we now get a persisted
  * audit trail in `MJ: Process Runs`, progress, resume, pause/cancel, and per-record error isolation,
  * none of which the set-based path had.
@@ -114,7 +114,7 @@ export class ScorePersister {
             Record: scores.get(anchorRecordId),
         }));
 
-        const result = await RecordSetProcessor.Instance.Process({
+        const options: RecordSetProcessOptions = {
             Source: new ArraySource(refs, model.AnchorEntityID),
             Processor: new FunctionRecordProcessor((record) => this.persistMember(record, context, runId, contextUser)),
             Tracker: new GenericProcessRunTracker(),
@@ -127,7 +127,8 @@ export class ScorePersister {
                 onProgress?.(processed, scores.size);
                 return null;
             },
-        });
+        };
+        const result = await RecordSetProcessor.Instance.Process(options);
 
         // RSP never throws on logical failure — a caller that ignores Status silently accepts a
         // half-written population, which is exactly how a benchmark once reported a circuit-breaker
