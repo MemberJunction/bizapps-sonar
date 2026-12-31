@@ -171,8 +171,71 @@ async function main() {
       runtime.users.find((u) => u?.Name?.trim().toLowerCase() === 'system') ??
       runtime.users.find((u) => u?.Type?.trim().toLowerCase() === 'owner') ??
       runtime.users[0];
-    const claireUser = runtime.users.find((u) => u?.Email?.toLowerCase() === presenterEmail) ?? systemUser;
     const upsert = (entityName, id, fields) => upsertById(provider, rv, systemUser, entityName, id, fields);
+
+    // 0. Ensure presenter (Claire Dubois) and multi-persona RLS test users exist in MJ: Users
+    const rolesRes = await rv.RunView({ EntityName: 'MJ: Roles', Fields: ['ID', 'Name'], ResultType: 'simple' }, systemUser);
+    const roleByName = new Map(rolesRes.Results.map((r) => [r.Name, r.ID]));
+    async function ensureUser(id, first, last, email, title, type, roleNames) {
+      const existing = await rv.RunView(
+        { EntityName: 'MJ: Users', ExtraFilter: `LOWER(Email) = '${q(email.toLowerCase())}'`, Fields: ['ID'], ResultType: 'simple' },
+        systemUser,
+      );
+      const userId = existing.Results[0]?.ID ?? id;
+      await upsert('MJ: Users', userId, {
+        Name: `${first} ${last}`,
+        FirstName: first,
+        LastName: last,
+        Email: email,
+        Title: title,
+        Type: type,
+        IsActive: true,
+      });
+      for (const rn of roleNames) {
+        const rid = roleByName.get(rn);
+        if (!rid) {
+          throw new Error(`Required role '${rn}' not found in MJ: Roles when provisioning user '${email}'.`);
+        }
+        const ur = await rv.RunView(
+          { EntityName: 'MJ: User Roles', ExtraFilter: `UserID = '${userId}' AND RoleID = '${rid}'`, Fields: ['ID'], ResultType: 'simple' },
+          systemUser,
+        );
+        if (ur.Results.length === 0) {
+          const rec = await provider.GetEntityObject('MJ: User Roles', systemUser);
+          rec.NewRecord();
+          rec.Set('UserID', userId);
+          rec.Set('RoleID', rid);
+          const saved = await rec.Save();
+          if (!saved) {
+            throw new Error(`Failed to grant role '${rn}' to '${email}': ${rec.LatestResult?.CompleteMessage ?? 'unknown error'}`);
+          }
+        }
+      }
+      return userId;
+    }
+
+    const claireUserId = await ensureUser(
+      'C1A10001-D0B0-4E5F-8A10-1CF000000001',
+      'Claire', 'Dubois', presenterEmail,
+      'Managing Director, International Cheese Federation',
+      'Owner',
+      ['Developer', 'UI', 'Integration'],
+    );
+    await ensureUser(
+      'C1A10001-D0B0-4E5F-8A10-1CF000000002',
+      'Bianca', 'Fonseca', 'bianca.fonseca@morecheese.org',
+      'Master Affineur & Standards Chair',
+      'User',
+      ['UI'],
+    );
+    await ensureUser(
+      'C1A10001-D0B0-4E5F-8A10-1CF000000011',
+      'Catarina', 'Silva', 'catarina.silva@morecheese.org',
+      'External Respondent',
+      'User',
+      [],
+    );
+    const claireUser = { ID: claireUserId };
 
     // 1. Resolve anchor Entity IDs
     const entRes = await rv.RunView(

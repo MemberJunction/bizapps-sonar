@@ -30,5 +30,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: Release-lines guard specs
-        run: node --test ./.github/scripts/__tests__/release-lines.spec.mjs
+      - name: Release-lines & integration harness guard specs
+        run: |
+          node --test ./.github/scripts/__tests__/release-lines.spec.mjs
+          node --test ./test-harnesses/integration.spec.mjs
