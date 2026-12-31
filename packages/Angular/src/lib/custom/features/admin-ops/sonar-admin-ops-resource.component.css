@@ -23,10 +23,11 @@
     letter-spacing: 0.05em;
     color: var(--sonar-faint);
     font-weight: 600;
-    padding: 0.4rem 0.75rem;
+    padding: 0.4rem 0.35rem;
     border-bottom: 1px solid var(--sonar-border-strong);
+    white-space: nowrap;
 }
-.sonar-table td { padding: 0.35rem 0.75rem; border-bottom: 1px solid var(--sonar-border); }
+.sonar-table td { padding: 0.35rem 0.35rem; border-bottom: 1px solid var(--sonar-border); font-size: 0.76rem; }
 
 /* Row hover: faint accent wash + a hairline accent top/bottom to lift the active row.
    Overrides zebra so the hovered row reads as one band regardless of its stripe. */
@@ -40,7 +41,7 @@
 /* Numeric columns: right-aligned. Pair with .sonar-mono on cells for tabular figures
    (the shell gives .sonar-mono font-variant-numeric: tabular-nums). */
 .sonar-table th.sonar-num,
-.sonar-table td.sonar-num { text-align: right; }
+.sonar-table td.sonar-num { text-align: right; white-space: nowrap; }
 
 /* A zero count must read as neutral, never a status color — so a 0 in Band moves is
    muted ink while only a non-zero count carries the at-risk emphasis. */
@@ -107,6 +108,7 @@
     font-size: var(--sonar-font-xs);
     font-weight: 600;
     text-transform: capitalize;
+    white-space: nowrap;
     border: 1px solid var(--sonar-border);
 }
 .sonar-status-badge__dot {
@@ -348,4 +350,48 @@
 .sonar-ops__tab-content .sonar-table-wrap {
     flex: 1;
     max-height: none; /* Let the scroll containment limit the card, table scrolls within card */
+}
+
+@media (max-width: 768px) {
+    .sonar-ops-sidebar {
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: 1px solid var(--sonar-border);
+        padding-right: 0;
+        padding-bottom: 0.75rem;
+    }
+
+    .sonar-ops-sidebar__item {
+        flex: 1;
+        min-width: 0;
+        padding: 0.55rem 0.75rem;
+        gap: 0.5rem;
+    }
+
+    .sonar-ops .sonar-with-rail__main {
+        height: auto;
+        overflow: visible;
+        padding-right: 0;
+    }
+
+    .sonar-ops__governance-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sonar-ops__diff-box {
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-ops__stat-pills {
+        gap: 0.5rem 0.75rem;
+    }
+
+    .sonar-ops__stat-pill {
+        padding: 0.2rem 0;
+        border-right: none;
+    }
 }

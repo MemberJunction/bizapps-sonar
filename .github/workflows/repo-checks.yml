@@ -1,0 +1,34 @@
+name: Repo checks
+
+on:
+  pull_request:
+    branches: [next, main, 'lts/**']
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    uses: MemberJunction/mj-ci/.github/workflows/reusable-repo-checks.yml@29ed3f1325207d093b78e07543eaa086c2297a4b # v1.0.4
+    with:
+      node_version: '24'
+      pnpm_version: '10.33.0'
+      enable_release_seed: false
+
+  # Checks unique to bizapps-sonar preserved alongside reusable-repo-checks.yml.
+  release-lines-spec:
+    name: 'repo: release-lines guard specs'
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Release-lines guard specs
+        run: node --test ./.github/scripts/__tests__/release-lines.spec.mjs

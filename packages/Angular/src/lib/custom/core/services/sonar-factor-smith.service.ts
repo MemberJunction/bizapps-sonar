@@ -1,9 +1,10 @@
 import { Injectable } from "@angular/core";
-import { EntityInfo, Metadata, RunView } from "@memberjunction/core";
+import { EntityInfo, Metadata, RunView, RunViewParams } from "@memberjunction/core";
 import { sqlString } from "./sql.util";
-import { MJActionEntity } from "@memberjunction/core-entities";
+import { MJActionEntity, UserInfoEngine } from "@memberjunction/core-entities";
 import { ActionEngineBase } from "@memberjunction/actions-base";
 import { GraphQLActionClient, GraphQLDataProvider } from "@memberjunction/graphql-dataprovider";
+import { SonarEngineBase } from "@mj-biz-apps/sonar-entities";
 import { extractActionResult } from "./action-result.util";
 import { IsBusinessEntity } from "../entity-scope";
 
@@ -22,13 +23,8 @@ const CANCEL_JOB_ACTION = "Sonar: Cancel Factor Job";
 const BIND_SIGNAL_ACTION = "Sonar: Bind Signal To Model";
 /** How far back a terminal-failed run still counts as "recent" for the failures strip (ms). */
 const RECENT_FAILURE_WINDOW_MS = 20 * 60 * 1000;
-/** Local labels for in-flight jobs (the run row has no description column). Per-browser; fine for labels. */
-const LABELS_KEY = "sonar-factor-job-labels";
-/** Per-browser store of signal code versions (history/diff/rollback). v1 storage: when we add a server
- *  versions table this whole seam swaps backends; the component only talks to versions()/recordVersion(). */
-const VERSIONS_KEY = "sonar-signal-versions";
-/** Cap versions kept per signal so localStorage can't grow unbounded. */
-const MAX_VERSIONS = 25;
+/** Per-user labels for in-flight jobs (the run row has no description column), stored via UserInfoEngine. */
+const LABELS_KEY = "sonar.factorSmith.jobLabels";
 
 /** A job ActionSmith is still working on, observed by polling its AIAgentRun. */
 export interface InFlightJob {
@@ -59,7 +55,6 @@ interface AgentRunRow { ID: string; Status: string; __mj_CreatedAt: string }
 interface FailedRunRow { ID: string; Status: string; CompletedAt: string | null; __mj_CreatedAt: string; ErrorMessage: string | null }
 interface StepRow { StepName: string }
 interface StepTimelineRow { StepName: string; Status: string; __mj_CreatedAt: string }
-interface ScoreModelRow { ID: string; Name: string; AnchorEntityID: string; Status: string }
 
 /** A model the user can test a signal against — its anchor supplies the sample record. `status` drives
  *  which models a signal can be BOUND into (only Draft models are editable). */
@@ -88,6 +83,19 @@ export interface AnchorField { name: string; value: string }
 @Injectable({ providedIn: "root" })
 export class SonarFactorSmithService {
     private readonly actionIdCache = new Map<string, string>();
+    private preferencesLoaded = false;
+    private readonly localLabels = new Map<string, string>();
+    private labelCache: Record<string, string> = this.readStoredLabels();
+    private readonly loadPromise: Promise<void>;
+
+    constructor() {
+        this.loadPromise = this.hydrateLabels();
+    }
+
+    /** Resolves once UserInfoEngine has loaded and any saved job labels have been merged. */
+    public EnsureLoaded(): Promise<void> {
+        return this.loadPromise;
+    }
 
     /** Commission a signal: fire ActionSmith detached and return its AgentRunID to track. The signal is
      *  BOUND to `anchorEntityID` — we hand the agent that anchor's schema (entity + related sources + link
@@ -123,7 +131,56 @@ export class SonarFactorSmithService {
         return { ok: true, agentRunId: out.agentRunId };
     }
 
-    /** Jobs ActionSmith is still working on — with their latest step, for a live-ish status. */
+    /**
+     * Load both in-flight jobs (with each job's latest step) AND recent failures in at most 2
+     * batched `RunViews` round trips (eliminating the previous N+1 per-job step loop).
+     */
+    public async loadJobStatus(): Promise<{ inFlight: InFlightJob[]; failures: FailedJob[] }> {
+        const since = new Date(Date.now() - RECENT_FAILURE_WINDOW_MS).toISOString();
+        const [inFlightRes, failuresRes] = await new RunView().RunViews([
+            {
+                EntityName: "MJ: AI Agent Runs",
+                ExtraFilter: `AgentID='${ACTIONSMITH_AGENT_ID}' AND Status IN ('Running','AwaitingFeedback')`,
+                OrderBy: "__mj_CreatedAt DESC",
+                MaxRows: 25,
+                Fields: ["ID", "Status", "__mj_CreatedAt"],
+                ResultType: "simple",
+            },
+            {
+                EntityName: "MJ: AI Agent Runs",
+                ExtraFilter: `AgentID='${ACTIONSMITH_AGENT_ID}' AND Status IN ('Failed','Cancelled') AND __mj_CreatedAt>='${since}'`,
+                OrderBy: "__mj_CreatedAt DESC",
+                MaxRows: 10,
+                Fields: ["ID", "Status", "CompletedAt", "__mj_CreatedAt", "ErrorMessage"],
+                ResultType: "simple",
+            },
+        ]);
+        const inFlightRows = inFlightRes?.Success ? ((inFlightRes.Results ?? []) as AgentRunRow[]) : [];
+        const failureRows = failuresRes?.Success ? ((failuresRes.Results ?? []) as FailedRunRow[]) : [];
+        const [latestSteps] = await Promise.all([
+            this.batchLatestSteps(inFlightRows.map((r) => r.ID)),
+            this.loadPromise,
+        ]);
+        const labels = this.labels();
+
+        const inFlight: InFlightJob[] = inFlightRows.map((r) => ({
+            agentRunId: r.ID,
+            status: r.Status,
+            startedAt: r.__mj_CreatedAt,
+            label: labels[r.ID] ?? "Authoring a signal…",
+            latestStep: latestSteps.get(r.ID) ?? null,
+        }));
+        const failures: FailedJob[] = failureRows.map((r) => ({
+            agentRunId: r.ID,
+            status: r.Status,
+            label: labels[r.ID] ?? "A signal job",
+            finishedAt: r.CompletedAt ?? r.__mj_CreatedAt,
+            error: r.ErrorMessage,
+        }));
+        return { inFlight, failures };
+    }
+
+    /** Jobs ActionSmith is still working on — with their latest step, batched via `RunViews`. */
     public async inFlight(): Promise<InFlightJob[]> {
         const res = await new RunView().RunView<AgentRunRow>({
             EntityName: "MJ: AI Agent Runs",
@@ -134,31 +191,39 @@ export class SonarFactorSmithService {
             ResultType: "simple",
         });
         const rows = res.Success ? res.Results ?? [] : [];
+        const [latestSteps] = await Promise.all([
+            this.batchLatestSteps(rows.map((r) => r.ID)),
+            this.loadPromise,
+        ]);
         const labels = this.labels();
-        const jobs: InFlightJob[] = [];
-        for (const r of rows) {
-            jobs.push({
-                agentRunId: r.ID,
-                status: r.Status,
-                startedAt: r.__mj_CreatedAt,
-                label: labels[r.ID] ?? "Authoring a signal…",
-                latestStep: await this.latestStep(r.ID),
-            });
-        }
-        return jobs;
+        return rows.map((r) => ({
+            agentRunId: r.ID,
+            status: r.Status,
+            startedAt: r.__mj_CreatedAt,
+            label: labels[r.ID] ?? "Authoring a signal…",
+            latestStep: latestSteps.get(r.ID) ?? null,
+        }));
     }
 
-    /** The newest run-step name, as a lightweight "what it's doing now" indicator. */
-    private async latestStep(agentRunId: string): Promise<string | null> {
-        const res = await new RunView().RunView<StepRow>({
+    /** Batch-load the newest step name for each in-flight agent run in a single `RunViews` round trip. */
+    private async batchLatestSteps(agentRunIds: string[]): Promise<Map<string, string | null>> {
+        const byRunId = new Map<string, string | null>();
+        if (agentRunIds.length === 0) return byRunId;
+        const queries: RunViewParams[] = agentRunIds.map((id) => ({
             EntityName: "MJ: AI Agent Run Steps",
-            ExtraFilter: `AgentRunID='${sqlString(agentRunId)}'`,
+            ExtraFilter: `AgentRunID='${sqlString(id)}'`,
             OrderBy: "__mj_CreatedAt DESC",
             MaxRows: 1,
             Fields: ["StepName"],
             ResultType: "simple",
+        }));
+        const results = await new RunView().RunViews(queries);
+        agentRunIds.forEach((id, idx) => {
+            const res = results[idx];
+            const first = res?.Success ? ((res.Results ?? []) as StepRow[])[0] : undefined;
+            byRunId.set(id, first?.StepName ?? null);
         });
-        return res.Success && res.Results?.length ? res.Results[0].StepName : null;
+        return byRunId;
     }
 
     /** The full step timeline for a job (oldest→newest) — the transparency view when a job is expanded. */
@@ -187,6 +252,7 @@ export class SonarFactorSmithService {
             ResultType: "simple",
         });
         const rows = res.Success ? res.Results ?? [] : [];
+        await this.loadPromise;
         const labels = this.labels();
         return rows.map((r) => ({
             agentRunId: r.ID,
@@ -223,15 +289,12 @@ export class SonarFactorSmithService {
         return (await action.Save()) ? { ok: true } : { ok: false, error: action.LatestResult?.Message || "Save failed." };
     }
 
-    /** Sonar models the user can test a signal against (each carries an anchor entity). */
+    /** Sonar models the user can test a signal against (served from SonarEngineBase cache). */
     public async listModels(): Promise<TestModel[]> {
-        const res = await new RunView().RunView<ScoreModelRow>({
-            EntityName: "MJ_BizApps_Sonar: Score Models",
-            OrderBy: "Name ASC",
-            Fields: ["ID", "Name", "AnchorEntityID", "Status"],
-            ResultType: "simple",
-        });
-        const rows = res.Success ? res.Results ?? [] : [];
+        await SonarEngineBase.Instance.Config(false);
+        const rows = [...SonarEngineBase.Instance.ScoreModels].sort((a, b) =>
+            (a.Name ?? "").localeCompare(b.Name ?? ""),
+        );
         const md = new Metadata();
         return rows.map((r) => ({
             id: r.ID,
@@ -456,34 +519,78 @@ export class SonarFactorSmithService {
     }
 
     // ---- signal code versions (history / diff / rollback) ----
+    // Server-backed version history is not yet enabled (see `historyEnabled = false` in
+    // SonarSignalStudioResourceComponent). Keep the method contracts as safe no-ops without
+    // browser-storage coupling until the server versions table lands.
+
     /** Captured versions for a signal, newest first. */
-    public versions(actionId: string): SignalVersion[] {
-        return this.versionStore()[actionId] ?? [];
+    public versions(_actionId: string): SignalVersion[] {
+        return [];
     }
 
-    /** Snapshot the code as a new version IF it differs from the latest one kept. Newest-first; capped. */
-    public recordVersion(actionId: string, code: string, note: string): void {
-        if (!code) return;
-        const store = this.versionStore();
-        const list = store[actionId] ?? [];
-        if (list.length && list[0].code === code) return; // no change since the last snapshot
-        list.unshift({ savedAt: new Date().toISOString(), code, note });
-        store[actionId] = list.slice(0, MAX_VERSIONS);
-        try { localStorage.setItem(VERSIONS_KEY, JSON.stringify(store)); } catch { /* quota — history is best-effort */ }
+    /** Snapshot the code as a new version (no-op until server-side version storage lands). */
+    public recordVersion(_actionId: string, _code: string, _note: string): void {
+        // Intentionally no-op: browser-storage seam removed for Web/Desktop workspace isolation.
     }
 
-    private versionStore(): Record<string, SignalVersion[]> {
-        try { return JSON.parse(localStorage.getItem(VERSIONS_KEY) ?? "{}"); } catch { return {}; }
+    // ---- per-user job labels (MJ: User Settings) ----
+    private async hydrateLabels(): Promise<void> {
+        try {
+            await UserInfoEngine.Instance.Config(false);
+        } catch {
+            // UserInfoEngine unavailable — keep in-memory labels.
+        }
+        const merged = this.mergeLocalLabels(this.readStoredLabels());
+        this.labelCache = merged;
+        this.preferencesLoaded = true;
+        if (this.localLabels.size > 0) {
+            this.persistLabels(merged);
+        }
     }
 
-    // ---- local job labels ----
+    private readStoredLabels(): Record<string, string> {
+        try {
+            const raw = UserInfoEngine.Instance.GetSetting(LABELS_KEY);
+            if (!raw) return {};
+            const parsed = JSON.parse(raw) as Record<string, string> | null;
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+            return {};
+        }
+    }
+
+    private mergeLocalLabels(base: Record<string, string>): Record<string, string> {
+        if (this.localLabels.size === 0) return base;
+        const merged: Record<string, string> = { ...base };
+        for (const [runId, label] of this.localLabels) {
+            merged[runId] = label;
+        }
+        return merged;
+    }
+
     private labels(): Record<string, string> {
-        try { return JSON.parse(localStorage.getItem(LABELS_KEY) ?? "{}"); } catch { return {}; }
+        const base = this.preferencesLoaded ? this.readStoredLabels() : this.labelCache;
+        return this.mergeLocalLabels(base);
     }
+
     private rememberLabel(agentRunId: string, description: string): void {
-        const all = this.labels();
-        all[agentRunId] = description.length > 70 ? description.slice(0, 68) + "…" : description;
-        try { localStorage.setItem(LABELS_KEY, JSON.stringify(all)); } catch { /* quota — labels are best-effort */ }
+        const formatted = description.length > 70 ? description.slice(0, 68) + "…" : description;
+        this.localLabels.set(agentRunId, formatted);
+        if (this.preferencesLoaded) {
+            const merged = this.labels();
+            this.labelCache = merged;
+            this.persistLabels(merged);
+        } else {
+            this.labelCache = { ...this.labelCache, [agentRunId]: formatted };
+        }
+    }
+
+    private persistLabels(all: Record<string, string>): void {
+        try {
+            UserInfoEngine.Instance.SetSettingDebounced(LABELS_KEY, JSON.stringify(all));
+        } catch {
+            // UserInfoEngine unavailable — labels are best-effort.
+        }
     }
 
     private actionClient(): GraphQLActionClient {

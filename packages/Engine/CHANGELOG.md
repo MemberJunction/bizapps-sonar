@@ -1,5 +1,75 @@
 # @mj-biz-apps/sonar-engine
 
+## 7.2.0
+
+### Patch Changes
+
+- 3a6fd13: Explicitly type `ScorePersister.write()`'s `RecordSetProcessOptions` literal, update the remaining stale camelCase `maxConcurrency` JSDoc reference, and add regression tests verifying all PascalCase `RecordSetProcessOptions` members (`Source`, `Processor`, `Tracker`, `ContextUser`, `EntityID`, `BatchSize`, `MaxConcurrency`, `Resume`, `OnAfterBatch`), `ArraySource` payload, `OnAfterBatch` progress forwarding, and non-`Completed` run error handling.
+- Updated dependencies [17ba009]
+  - @mj-biz-apps/sonar-entities@7.2.0
+
+## 7.1.0
+
+### Patch Changes
+
+- 57c3904: A data source with more than one foreign key to the anchor can now be scored. Its `RelationshipPath` may end with a hop that names the foreign key to the anchor, for example `[{"fk":"PersonID"}]` on Orders Event Order Lines, which also has `ShipToPersonID`. Before, such a factor failed with "expected exactly one foreign key … found 2" and its whole model stopped scoring. A hop that lands on the anchor must be the last one, and every column it names must reference the anchor.
+  - @mj-biz-apps/sonar-entities@7.1.0
+
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+
+### Patch Changes
+
+- 332ec09: Close three permission/validation/injection gaps:
+
+  - The Factor promotion gate now GUID-gates and escapes the client-supplied `ActionID` before interpolating it into the `MJ: Actions` lookup's `ExtraFilter` — the gate runs in `Save()`/`ValidateAsync` before field-type validation, so a crafted non-GUID value could previously reach the filter text verbatim; a non-GUID ActionID is now a confirmed `blocked` without any query (same posture as publishLock).
+  - A population filter's related-exists leaf now passes the same security gate the factor compiler applies to every table its SQL can touch: the related entity must be a business entity (never `__mj`/Sonar-internal) and the calling user must hold Read permission on it, because the subquery reads the related BASE TABLE inside a RunView `ExtraFilter`, where RunView enforces permissions only on the anchor entity.
+  - `Sonar: Test Signal` now validates `TargetActionID` with `isGuid()` up front before loading the target `MJ: Actions` record, matching sibling Sonar actions.
+
+- 8a36e05: Permission-gate the factor compilation and action execution paths. The compiled (raw-SQL) factor read path now verifies, before any SQL is built, that the anchor entity, every join-hop entity, and the leaf entity are business entities (the same `isBusinessEntity` scope the pickers use) AND that the calling user holds Read permission on each — the compiled path applies neither entity permissions nor RLS at query time, so the compiler is where the check must live. The engine's action runner refuses to execute a Runtime action that is not Active with Approved code, failing the factor's run loudly. `Sonar: Test Signal` now requires Update rights on `MJ: Actions`, only accepts Runtime signals, and refuses Rejected code. `Sonar: Update Prompt` verifies the target template content actually belongs to an AI prompt's template before writing. `Sonar: Cancel Factor Job` only lets the user who started a run cancel it. Interpolated-ID `ExtraFilter`s in the publish-lock helpers, `ScoreModelEntityServer`, and `ScorePersister` are now escaped, and the dev/test scripts read database credentials from `DB_*` environment variables instead of committed literals.
+- 548fdf8: Add shared `SonarEngineBase` (`BaseEngine` + `BaseSingleton` + `@RegisterForStartup`) for bounded Sonar configuration/taxonomy caching with active `ProviderToUse`, RLS-aware `CacheLocal`, `CanRead` gating, `ObserveProperty` streams, and O(1) lookup helpers; collapse unbatched `RunView` waterfalls and N+1 loops into `RunViews` batches with `ResultType: 'simple'` + `Fields`; replace raw SQL subquery in `ScorePersister` with RLS-safe two-step chunked reads; and document the 5-Rule BizApps Performance & Caching Standard in `CLAUDE.md` and `AGENTS.md`.
+- Updated dependencies [da887f9]
+- Updated dependencies [465426b]
+- Updated dependencies [ca6b819]
+- Updated dependencies [dc8d240]
+- Updated dependencies [03cb5ef]
+- Updated dependencies [7ec598b]
+- Updated dependencies [31a7cdc]
+- Updated dependencies [e9cacf6]
+- Updated dependencies [548fdf8]
+  - @mj-biz-apps/sonar-entities@7.0.0
+
+## 0.7.0
+
+### Minor Changes
+
+- 0137630: **The app is now called "Sonar"** (it was "BizAppSonar"). This is a declarative metadata change in `metadata/applications/.sonar-application.json`. It keeps `Path` at `bizappsonar` and sets `AutoUpdatePath: false`, so `/app/bizappsonar` links keep working: `MJApplicationEntityServer` would otherwise re-derive the path from the new name on save. It reaches installs through the release `Metadata_Sync` seed, like any other metadata change. Bump level is minor because this changes shipped metadata.
+
+  **Population filters can test for a related record.** A `ScoreModel.PopulationFilter` leaf may now name another entity instead of a field. For example, `{ "relatedEntity": "MoreCheese: Member Profiles", "operator": "exists" }` scores only People that have a member profile. `notexists` is the inverse, an optional `filter` narrows the related rows by their own (base-table) columns, and `foreignKey` picks the FK when the related entity has several. It follows the factor leaf's rule: exactly one foreign key to the anchor, so an ambiguous relationship fails rather than guessing. It compiles to an uncorrelated `[PK] IN (SELECT fk … WHERE fk IS NOT NULL …)`, which is safe inside RunView's unaliased ExtraFilter and NULL-safe for `notexists`. A factor's `FilterExpression` rejects the leaf with a clear error. Anchors that drop out of the population lose their scores on the next recompute (existing population-exit behaviour). The Model Builder shows such a filter read-only, with a note, so the visual builder can't silently drop the condition. No schema change.
+
+  **A publish no longer commits outside the caller's transaction.** Publishing (Draft→Active) snapshots a `ScoreModelVersion`, demotes the prior version and repoints the model. It used to do this through its own TransactionGroup, which commits independently. A `mj sync push` that failed after an activation therefore rolled back everything except the publish, leaving a model pointing at a version whose configuration no longer existed. The three writes now run in `RunInEntityTransaction` on the model's own provider. That joins an in-flight transaction as a savepoint, so a failing caller takes the publish with it and a failing publish rolls back only itself. The snapshot reads use the same provider, so they see the caller's uncommitted rubric.
+
+- 9d0f2a6: Ship the v0.7.0 release metadata seed, `V202610110200__v0.7.x__Metadata_Sync.sql`, generated by `mj sync push` against MJ core v6.1.5 plus Sonar's shipped migrations. It carries what `metadata/` changed since v0.6.0 and no migration delivered: the app rename to "Sonar" (`AutoUpdatePath` off, so `Path` stays `bizappsonar`), user-search curation on Sonar's 14 entities and two Score Models fields (search stays on only for Score Models, and AutoUpdate is off so CodeGen keeps the choice), and the current `Sonar: Count Population` description. `metadata/prompts/.sonar-prompts.json` now carries the column hint that V202607211300 added to the authoring agent's prompt. Without it, the push writes the prompt's stale `TemplateText` back over that row. Bump level is minor because the release adds a migration.
+
+### Patch Changes
+
+- 0bb1845: Require MemberJunction `^6.1.5` (was `^6.1.0-edge.4`). The lockfile pinned `@memberjunction/ng-filter-builder@6.1.0-edge.5`, which predates the `CreateEmptyFilter` / `IsCompositeFilter` exports the model builder uses, so `build-only` failed on `next`. `mj-app.json`'s `mjVersionRange` moves to `>=6.1.5 <7.0.0` to match.
+- d8e6f55: Migrate the repository to pnpm (pnpm@10.33.0, pnpm-lock.yaml, pnpm-aware CI and release scripts) and remove the private MJAPI/MJExplorer dev harness, matching the bizapps family baseline. No runtime code in the published packages changes.
+- fb306cf: Ship metadata the way MJ and the other Open Apps do: PRs carry declarative JSON under `metadata/` only, and the build engineer generates one consolidated `Metadata_Sync` migration per release. The per-PR content-hash manifest (`migrations/metadata-seed.manifest.json`, `pnpm run seed:manifest`) and the `changes.yml` metadata↔migration tripwire are retired, so metadata-only PRs are no longer red. `publish.yml` now runs the release-readiness gates ported from bizapps-common (`check:release-seed`, `check:seed-cadence`), so a release whose metadata is ahead of its seed fails before anything is published. The distribution gate keeps its placeholder check for both dialects and teardown. Tooling and docs only; no runtime code in the published packages changes.
+- Updated dependencies [0bb1845]
+- Updated dependencies [d8e6f55]
+- Updated dependencies [fb306cf]
+- Updated dependencies [9d0f2a6]
+  - @mj-biz-apps/sonar-entities@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

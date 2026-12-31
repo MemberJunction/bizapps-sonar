@@ -1,5 +1,88 @@
 # @mj-biz-apps/sonar-actions
 
+## 7.2.0
+
+### Minor Changes
+
+- 3a3f6c7: Add V202612301833**v6.0.x**Metadata_Sync metadata sync migration for next.
+
+### Patch Changes
+
+- Updated dependencies [17ba009]
+- Updated dependencies [3a6fd13]
+  - @mj-biz-apps/sonar-entities@7.2.0
+  - @mj-biz-apps/sonar-engine@7.2.0
+
+## 7.1.0
+
+### Minor Changes
+
+- 19942b3: Add V202612231247**v6.0.x**Metadata_Sync metadata sync migration for next.
+
+### Patch Changes
+
+- 8a91df0: Deduplicated the `FACTOR_BRIEF` authoring prompt into a single declarative `MJ: AI Prompts` record (`metadata/prompts/.sonar-factor-brief-prompt.json` + `metadata/prompts/templates/sonar-factor-brief.template.md`). All three ActionSmith-backed actions (`SonarAuthorFactorAction`, `SonarStartFactorJobAction`, and `SonarRefineFactorActionAction`) now load and render it via the shared `loadActionSmithAndFactorBrief` helper using `TemplateEngineServer` with `autoescape: false`, preserving every rule from both prior copies and removing the duplicate `loadActionSmith` helper from `SonarAuthorFactorAction`.
+- Updated dependencies [57c3904]
+  - @mj-biz-apps/sonar-engine@7.1.0
+  - @mj-biz-apps/sonar-entities@7.1.0
+
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+
+### Patch Changes
+
+- da887f9: Dependency ranges are caret: `zod` is `^3.24.4` instead of `~3.24.4`.
+- 0f58f0b: Add the `Sonar` Chief of Staff skill under `metadata/chief-of-staff-skills/` granted to the `Chief of Staff` agent template, wire `chief-of-staff-skills` into `metadata/.mj-sync.json`, and add metadata integrity and two-user RLS isolation tests.
+- 332ec09: Close three permission/validation/injection gaps:
+
+  - The Factor promotion gate now GUID-gates and escapes the client-supplied `ActionID` before interpolating it into the `MJ: Actions` lookup's `ExtraFilter` — the gate runs in `Save()`/`ValidateAsync` before field-type validation, so a crafted non-GUID value could previously reach the filter text verbatim; a non-GUID ActionID is now a confirmed `blocked` without any query (same posture as publishLock).
+  - A population filter's related-exists leaf now passes the same security gate the factor compiler applies to every table its SQL can touch: the related entity must be a business entity (never `__mj`/Sonar-internal) and the calling user must hold Read permission on it, because the subquery reads the related BASE TABLE inside a RunView `ExtraFilter`, where RunView enforces permissions only on the anchor entity.
+  - `Sonar: Test Signal` now validates `TargetActionID` with `isGuid()` up front before loading the target `MJ: Actions` record, matching sibling Sonar actions.
+
+- 8a36e05: Permission-gate the factor compilation and action execution paths. The compiled (raw-SQL) factor read path now verifies, before any SQL is built, that the anchor entity, every join-hop entity, and the leaf entity are business entities (the same `isBusinessEntity` scope the pickers use) AND that the calling user holds Read permission on each — the compiled path applies neither entity permissions nor RLS at query time, so the compiler is where the check must live. The engine's action runner refuses to execute a Runtime action that is not Active with Approved code, failing the factor's run loudly. `Sonar: Test Signal` now requires Update rights on `MJ: Actions`, only accepts Runtime signals, and refuses Rejected code. `Sonar: Update Prompt` verifies the target template content actually belongs to an AI prompt's template before writing. `Sonar: Cancel Factor Job` only lets the user who started a run cancel it. Interpolated-ID `ExtraFilter`s in the publish-lock helpers, `ScoreModelEntityServer`, and `ScorePersister` are now escaped, and the dev/test scripts read database credentials from `DB_*` environment variables instead of committed literals.
+- 2d0684b: Bind `Get Records` and `Get Record` core read actions to the Chief of Staff `Sonar` skill for RLS-safe entity inspection, update the Chief of Staff skill action-binding unit test, and tighten the Admin Operations recompute runs table spacing so status pills and cost units never wrap or clip at 1440px.
+- 548fdf8: Add shared `SonarEngineBase` (`BaseEngine` + `BaseSingleton` + `@RegisterForStartup`) for bounded Sonar configuration/taxonomy caching with active `ProviderToUse`, RLS-aware `CacheLocal`, `CanRead` gating, `ObserveProperty` streams, and O(1) lookup helpers; collapse unbatched `RunView` waterfalls and N+1 loops into `RunViews` batches with `ResultType: 'simple'` + `Fields`; replace raw SQL subquery in `ScorePersister` with RLS-safe two-step chunked reads; and document the 5-Rule BizApps Performance & Caching Standard in `CLAUDE.md` and `AGENTS.md`.
+- Updated dependencies [da887f9]
+- Updated dependencies [465426b]
+- Updated dependencies [ca6b819]
+- Updated dependencies [dc8d240]
+- Updated dependencies [03cb5ef]
+- Updated dependencies [332ec09]
+- Updated dependencies [7ec598b]
+- Updated dependencies [31a7cdc]
+- Updated dependencies [e9cacf6]
+- Updated dependencies [8a36e05]
+- Updated dependencies [548fdf8]
+  - @mj-biz-apps/sonar-entities@7.0.0
+  - @mj-biz-apps/sonar-engine@7.0.0
+
+## 0.7.0
+
+### Minor Changes
+
+- 9d0f2a6: Ship the v0.7.0 release metadata seed, `V202610110200__v0.7.x__Metadata_Sync.sql`, generated by `mj sync push` against MJ core v6.1.5 plus Sonar's shipped migrations. It carries what `metadata/` changed since v0.6.0 and no migration delivered: the app rename to "Sonar" (`AutoUpdatePath` off, so `Path` stays `bizappsonar`), user-search curation on Sonar's 14 entities and two Score Models fields (search stays on only for Score Models, and AutoUpdate is off so CodeGen keeps the choice), and the current `Sonar: Count Population` description. `metadata/prompts/.sonar-prompts.json` now carries the column hint that V202607211300 added to the authoring agent's prompt. Without it, the push writes the prompt's stale `TemplateText` back over that row. Bump level is minor because the release adds a migration.
+
+### Patch Changes
+
+- 0bb1845: Require MemberJunction `^6.1.5` (was `^6.1.0-edge.4`). The lockfile pinned `@memberjunction/ng-filter-builder@6.1.0-edge.5`, which predates the `CreateEmptyFilter` / `IsCompositeFilter` exports the model builder uses, so `build-only` failed on `next`. `mj-app.json`'s `mjVersionRange` moves to `>=6.1.5 <7.0.0` to match.
+- d8e6f55: Migrate the repository to pnpm (pnpm@10.33.0, pnpm-lock.yaml, pnpm-aware CI and release scripts) and remove the private MJAPI/MJExplorer dev harness, matching the bizapps family baseline. No runtime code in the published packages changes.
+- fb306cf: Ship metadata the way MJ and the other Open Apps do: PRs carry declarative JSON under `metadata/` only, and the build engineer generates one consolidated `Metadata_Sync` migration per release. The per-PR content-hash manifest (`migrations/metadata-seed.manifest.json`, `pnpm run seed:manifest`) and the `changes.yml` metadata↔migration tripwire are retired, so metadata-only PRs are no longer red. `publish.yml` now runs the release-readiness gates ported from bizapps-common (`check:release-seed`, `check:seed-cadence`), so a release whose metadata is ahead of its seed fails before anything is published. The distribution gate keeps its placeholder check for both dialects and teardown. Tooling and docs only; no runtime code in the published packages changes.
+- Updated dependencies [0bb1845]
+- Updated dependencies [d8e6f55]
+- Updated dependencies [0137630]
+- Updated dependencies [fb306cf]
+- Updated dependencies [9d0f2a6]
+  - @mj-biz-apps/sonar-engine@0.7.0
+  - @mj-biz-apps/sonar-entities@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

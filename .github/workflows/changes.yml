@@ -1,109 +1,41 @@
 name: Validate Changes
 
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
 on:
   pull_request:
-    branches: [next, main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    branches: [next, 'lts/**']
 
 concurrency:
   group: changes-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  changes_and_migrations:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+  changes:
+    uses: MemberJunction/mj-ci/.github/workflows/reusable-changes.yml@29ed3f1325207d093b78e07543eaa086c2297a4b # v1.0.4
+    with:
+      node_version: '24'
 
-      - uses: actions/setup-node@v4
+  # Checks unique to bizapps-sonar preserved alongside reusable-changes.yml.
+  sonar-seed-agent-tools:
+    name: 'changes: sonar seed agent tools'
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
-      - name: Check for migration file changes
-        id: migration_check
-        run: |
-          MIGRATION_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }} | grep -E '^migrations/.*\.sql$' || true)
-          if [ -n "$MIGRATION_FILES" ]; then
-            echo "has_migrations=true" >> "$GITHUB_OUTPUT"
-            echo "Migration files changed:"
-            echo "$MIGRATION_FILES"
-          else
-            echo "has_migrations=false" >> "$GITHUB_OUTPUT"
-            echo "No migration files changed"
-          fi
-
-      - name: Self-test the CI validator scripts
+      - name: Self-test CI validator scripts
         run: ./.github/scripts/selftest.sh
-
-      - name: Validate migration filenames
-        if: steps.migration_check.outputs.has_migrations == 'true'
-        run: ./.github/scripts/validate-migration-filenames.sh
-
-      - name: Validate migration timestamps are newer than existing
-        if: steps.migration_check.outputs.has_migrations == 'true'
-        run: |
-          # Get max timestamp from existing migrations on base branch
-          MAX_EXISTING=$(git show ${{ github.event.pull_request.base.sha }}:migrations/ 2>/dev/null | \
-            grep -oE 'V[0-9]{12}' | sed 's/^V//' | sort -n | tail -1 || echo "0")
-
-          # Check only newly added migration files (not modified existing ones, not renames)
-          NEW_FILES=$(git diff --diff-filter=A --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }} -- migrations/ | grep -E '\.sql$' || true)
-          for file in $NEW_FILES; do
-            basename=$(basename "$file")
-            timestamp=$(echo "$basename" | grep -oE '^V[0-9]{12}' | sed 's/^V//' || true)
-            if [ -n "$timestamp" ] && [ "$timestamp" -le "$MAX_EXISTING" ]; then
-              echo "::error::Migration $basename has timestamp ($timestamp) <= max existing ($MAX_EXISTING)"
-              exit 1
-            fi
-          done
-          echo "All new migration timestamps are valid"
-
-      - name: Check for changeset (PRs to next with migrations)
-        if: |
-          steps.migration_check.outputs.has_migrations == 'true' &&
-          github.base_ref == 'next'
-        run: |
-          CHANGESET_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }} | grep -E '^\.changeset/.*\.md$' | grep -v 'README.md' || true)
-          if [ -z "$CHANGESET_FILES" ]; then
-            echo "::error::Migrations were added but no changeset found. Run 'pnpm exec changeset' to create one with at least a 'minor' bump."
-            exit 1
-          fi
-
-          # Check that at least one changeset has 'minor' or 'major' bump
-          HAS_SUFFICIENT_BUMP=false
-          for f in $CHANGESET_FILES; do
-            if grep -qE "minor|major" "$f"; then
-              HAS_SUFFICIENT_BUMP=true
-              break
-            fi
-          done
-
-          if [ "$HAS_SUFFICIENT_BUMP" = false ]; then
-            echo "::error::Migrations require at least a 'minor' version bump in the changeset."
-            exit 1
-          fi
-          echo "Valid changeset with minor or major bump found"
-
-      - name: Check a migration delivers changed metadata config
-        run: |
-          # mj app install runs migrations only (not metadata/), so installable config that
-          # changes in metadata/ must be delivered to installs by a migration. The seed
-          # (V…_Seed_App_Metadata.sql) is FROZEN (shipped in v0.2.0 — never regenerate it, see
-          # migrations/README.md); new/changed config now goes in a NEW forward migration
-          # (migrations/V… and, for PG parity, migrations-pg/V…). Tripwire: if installable
-          # metadata config changed but NO migration was added/changed, a clean install ships
-          # stale config. .mj-sync.json is excluded — it's dev-only capture config, not installed.
-          CHANGED=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }})
-          CONFIG_CHANGED=$(echo "$CHANGED" | grep -E '^metadata/(score-band-sets|score-bands|time-windows|actions|queries|remote-operations|templates|prompts|agents|applications)/' | grep -v '\.mj-sync\.json$' || true)
-          MIGRATION_CHANGED=$(echo "$CHANGED" | grep -E '^migrations(-pg)?/.*\.sql$' || true)
-          if [ -n "$CONFIG_CHANGED" ] && [ -z "$MIGRATION_CHANGED" ]; then
-            echo "::error::metadata/ config changed but no migration delivers it. The seed is FROZEN — add a NEW forward migration (migrations/V… and, for PG, migrations-pg/V…) with the config; do NOT regenerate the seed (see migrations/README.md). Changed config:"
-            echo "$CONFIG_CHANGED"
-            exit 1
-          fi
-          echo "Config <-> migration coupling OK"
 
       - name: Validate seeded AI agents have tools
         run: ./.github/scripts/validate-seed-agent-tools.sh

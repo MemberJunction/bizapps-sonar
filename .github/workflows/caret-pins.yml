@@ -1,0 +1,25 @@
+name: Caret pins
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [next, main, 'lts/**']
+    paths:
+      - '**/package.json'
+      - '.github/caret-pins-allow.json'
+      - '.github/scripts/check-caret-pins.mjs'
+      - '.github/workflows/caret-pins.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: caret-pins-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  caret-pins:
+    uses: MemberJunction/mj-ci/.github/workflows/reusable-caret-pins.yml@29ed3f1325207d093b78e07543eaa086c2297a4b # v1.0.4
+    with:
+      node_version: '24'

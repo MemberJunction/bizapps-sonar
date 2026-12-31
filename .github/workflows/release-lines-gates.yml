@@ -1,0 +1,17 @@
+name: Release lines
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    branches: [next, main, 'lts/**']
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  release-lines:
+    uses: MemberJunction/mj-ci/.github/workflows/reusable-release-lines-gates.yml@29ed3f1325207d093b78e07543eaa086c2297a4b # v1.0.4
+    with:
+      node_version: '24'

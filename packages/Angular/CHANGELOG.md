@@ -1,5 +1,81 @@
 # @mj-biz-apps/sonar-ng
 
+## 7.2.0
+
+### Patch Changes
+
+- Updated dependencies [17ba009]
+  - @mj-biz-apps/sonar-entities@7.2.0
+
+## 7.1.0
+
+### Minor Changes
+
+- 7fcb3f7: Expose three additional compiled Home and dashboard widgets (`SonarPortfolioHealthWidget`, `SonarActiveModelsWidget`, and `SonarRecentMoversWidget`) built exclusively with `@memberjunction/ui-primitives-core/angular`, register them under `MJ: Components` in `metadata/applications/.sonar-application.json`, export their tree-shaking retention hooks from `LoadSonarClient()`, and add unit and DOM test suites.
+- 8236455: Add `<sonar-record-scores>`, a standalone component that shows every live model's score for one record of any anchor entity, each card expandable to its "Why this score" breakdown. Sonar doesn't place it on any form itself; a host app that knows its anchor entities wraps it in a form-panel contribution (MJ forms architecture). The breakdown is now one shared `<sonar-score-breakdown>` component, which the Engagement Manager drill-down also uses.
+
+### Patch Changes
+
+- 9f73454: Add responsive mobile layouts (`<= 768px` and `<= 640px`) across Sonar Angular surfaces and dashboard widgets (Model Builder, Engagement Manager, Portfolio, Score Band Builder, Model Setup, Publish Snapshot, Overview, Admin Ops, Factor Builder, Signal Studio, Active Alerts Widget, and Signal Health Widget) while preserving desktop (`1440px`) layouts unchanged.
+- d8212cc: Migrate Sonar Angular user preferences (`CurrentModelService`, `SonarAssistantConversationService`, `SonarOverviewResourceComponent`, and `SonarFactorSmithService`) from browser `localStorage` to `UserInfoEngine.Instance` (`MJ: User Settings`) and remove the disabled `localStorage` version-history seam for clean Web and Desktop/Electron workspace isolation.
+  - @mj-biz-apps/sonar-entities@7.1.0
+
+## 7.0.0
+
+### Major Changes
+
+- ca6b819: Release v7.0.0 targeting MemberJunction 6.3 (`>=6.3.0-edge.4 <6.4.0`), including Slice 7B RecordAccess RLS, PostgreSQL migration parity, Chief of Staff AI skill, dashboard widgets, and consolidated `v7.0.x` metadata sync.
+- 31a7cdc: Graduate Sonar from 0.x to 1.0.0 for the `lts/6.1` release line (MJ `>=6.1.5 <6.2.0`). Each release line carries its own app major so hosts stay on their MJ minor's line without crossing into a newer line.
+
+### Minor Changes
+
+- 7ec598b: Adopt MJ Core Record Access & Hierarchy RLS framework (Slice 7B): declarative EntityAccessPolicy metadata for ScoreModel owner/workspace isolation and child ParentInherit, persisted AnchorRecordUUID on Score and ScoreHistory, dual-DB triggers, atomic backfill, and Native/Native RLS filters.
+- 12ff393: Register the compiled `SonarActiveAlertsWidget` and `SonarSignalHealthWidget` dashboard parts in `metadata/applications/.sonar-application.json` under `relatedEntities["MJ: Components"]` for central Part Gallery discovery and lazy loading.
+- f53fe21: Add `SonarActiveAlertsWidgetComponent` (`@RegisterClass(BaseDashboardPart, 'SonarActiveAlertsWidget')`) implementing `WidgetHostProps` and `WidgetDiscoveryMetadata` (`home`, `dashboard`, and `desktop-widget` surfaces) composed strictly from `@memberjunction/ui-primitives-core/angular`, alongside the shared `BaseSonarWidgetComponent` harness and `@memberjunction/ui-primitives-core` / `@memberjunction/ng-dashboard-viewer` `^6.3.0-edge.1` peer dependencies.
+- 1997794: Add `SonarSignalHealthWidgetComponent` (`@RegisterClass(BaseDashboardPart, 'SonarSignalHealthWidget')`) implementing `WidgetHostProps` and `WidgetDiscoveryMetadata` (`home`, `dashboard`, `mobile`, and `tray` surfaces, `icon: 'fa-solid fa-signal'`, `sourceApp: 'Sonar'`) composed strictly from `@memberjunction/ui-primitives-core/angular`, exported from `public-api.ts` and retained in `LoadSonarClient()`.
+
+### Patch Changes
+
+- 0a008af: Replace `apexcharts` and `ng-apexcharts` with `@memberjunction/ng-charts` (`MJBarChartComponent`, `MJDonutChartComponent`, `MJAreaChartComponent`) in Sonar Portfolio, using semantic `--mj-*` status tokens and removing custom ApexCharts dark-mode CSS overrides.
+- 46c9383: Scope `SonarSignalHealthWidgetComponent` factor contribution telemetry queries to the active model's `ModelFactorID` or `FactorID` set and align widget Vitest specs with `StubRunViewRow`.
+- 2d0684b: Bind `Get Records` and `Get Record` core read actions to the Chief of Staff `Sonar` skill for RLS-safe entity inspection, update the Chief of Staff skill action-binding unit test, and tighten the Admin Operations recompute runs table spacing so status pills and cost units never wrap or clip at 1440px.
+- 548fdf8: Add shared `SonarEngineBase` (`BaseEngine` + `BaseSingleton` + `@RegisterForStartup`) for bounded Sonar configuration/taxonomy caching with active `ProviderToUse`, RLS-aware `CacheLocal`, `CanRead` gating, `ObserveProperty` streams, and O(1) lookup helpers; collapse unbatched `RunView` waterfalls and N+1 loops into `RunViews` batches with `ResultType: 'simple'` + `Fields`; replace raw SQL subquery in `ScorePersister` with RLS-safe two-step chunked reads; and document the 5-Rule BizApps Performance & Caching Standard in `CLAUDE.md` and `AGENTS.md`.
+- 06bd3ec: Engagement Manager: add an "Open record" button to the score details pane that opens the scored record in Explorer, for any model's anchor entity (People, Organizations, …).
+- Updated dependencies [da887f9]
+- Updated dependencies [465426b]
+- Updated dependencies [ca6b819]
+- Updated dependencies [dc8d240]
+- Updated dependencies [03cb5ef]
+- Updated dependencies [7ec598b]
+- Updated dependencies [31a7cdc]
+- Updated dependencies [e9cacf6]
+- Updated dependencies [548fdf8]
+  - @mj-biz-apps/sonar-entities@7.0.0
+
+## 0.7.0
+
+### Minor Changes
+
+- 0137630: **The app is now called "Sonar"** (it was "BizAppSonar"). This is a declarative metadata change in `metadata/applications/.sonar-application.json`. It keeps `Path` at `bizappsonar` and sets `AutoUpdatePath: false`, so `/app/bizappsonar` links keep working: `MJApplicationEntityServer` would otherwise re-derive the path from the new name on save. It reaches installs through the release `Metadata_Sync` seed, like any other metadata change. Bump level is minor because this changes shipped metadata.
+
+  **Population filters can test for a related record.** A `ScoreModel.PopulationFilter` leaf may now name another entity instead of a field. For example, `{ "relatedEntity": "MoreCheese: Member Profiles", "operator": "exists" }` scores only People that have a member profile. `notexists` is the inverse, an optional `filter` narrows the related rows by their own (base-table) columns, and `foreignKey` picks the FK when the related entity has several. It follows the factor leaf's rule: exactly one foreign key to the anchor, so an ambiguous relationship fails rather than guessing. It compiles to an uncorrelated `[PK] IN (SELECT fk … WHERE fk IS NOT NULL …)`, which is safe inside RunView's unaliased ExtraFilter and NULL-safe for `notexists`. A factor's `FilterExpression` rejects the leaf with a clear error. Anchors that drop out of the population lose their scores on the next recompute (existing population-exit behaviour). The Model Builder shows such a filter read-only, with a note, so the visual builder can't silently drop the condition. No schema change.
+
+  **A publish no longer commits outside the caller's transaction.** Publishing (Draft→Active) snapshots a `ScoreModelVersion`, demotes the prior version and repoints the model. It used to do this through its own TransactionGroup, which commits independently. A `mj sync push` that failed after an activation therefore rolled back everything except the publish, leaving a model pointing at a version whose configuration no longer existed. The three writes now run in `RunInEntityTransaction` on the model's own provider. That joins an in-flight transaction as a savepoint, so a failing caller takes the publish with it and a failing publish rolls back only itself. The snapshot reads use the same provider, so they see the caller's uncommitted rubric.
+
+- 9d0f2a6: Ship the v0.7.0 release metadata seed, `V202610110200__v0.7.x__Metadata_Sync.sql`, generated by `mj sync push` against MJ core v6.1.5 plus Sonar's shipped migrations. It carries what `metadata/` changed since v0.6.0 and no migration delivered: the app rename to "Sonar" (`AutoUpdatePath` off, so `Path` stays `bizappsonar`), user-search curation on Sonar's 14 entities and two Score Models fields (search stays on only for Score Models, and AutoUpdate is off so CodeGen keeps the choice), and the current `Sonar: Count Population` description. `metadata/prompts/.sonar-prompts.json` now carries the column hint that V202607211300 added to the authoring agent's prompt. Without it, the push writes the prompt's stale `TemplateText` back over that row. Bump level is minor because the release adds a migration.
+
+### Patch Changes
+
+- 0bb1845: Require MemberJunction `^6.1.5` (was `^6.1.0-edge.4`). The lockfile pinned `@memberjunction/ng-filter-builder@6.1.0-edge.5`, which predates the `CreateEmptyFilter` / `IsCompositeFilter` exports the model builder uses, so `build-only` failed on `next`. `mj-app.json`'s `mjVersionRange` moves to `>=6.1.5 <7.0.0` to match.
+- 32c6da9: Use PascalCase `CreateEmptyFilter` / `IsCompositeFilter` from `@memberjunction/ng-filter-builder` (#4185). The camelCase names are no longer exported.
+- d8e6f55: Migrate the repository to pnpm (pnpm@10.33.0, pnpm-lock.yaml, pnpm-aware CI and release scripts) and remove the private MJAPI/MJExplorer dev harness, matching the bizapps family baseline. No runtime code in the published packages changes.
+- fb306cf: Ship metadata the way MJ and the other Open Apps do: PRs carry declarative JSON under `metadata/` only, and the build engineer generates one consolidated `Metadata_Sync` migration per release. The per-PR content-hash manifest (`migrations/metadata-seed.manifest.json`, `pnpm run seed:manifest`) and the `changes.yml` metadata↔migration tripwire are retired, so metadata-only PRs are no longer red. `publish.yml` now runs the release-readiness gates ported from bizapps-common (`check:release-seed`, `check:seed-cadence`), so a release whose metadata is ahead of its seed fails before anything is published. The distribution gate keeps its placeholder check for both dialects and teardown. Tooling and docs only; no runtime code in the published packages changes.
+- Updated dependencies [0bb1845]
+- Updated dependencies [d8e6f55]
+- Updated dependencies [fb306cf]
+- Updated dependencies [9d0f2a6]
+  - @mj-biz-apps/sonar-entities@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

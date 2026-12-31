@@ -1,10 +1,10 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { NgApexchartsModule } from 'ng-apexcharts';
+import { MJAreaChartComponent, MJBarChartComponent, MJDonutChartComponent, LoadMJCharts } from '@memberjunction/ng-charts';
 // Searchable single-select (filter-as-you-type). Standalone MJ UI component — the multiselect
 // primitive builds its chips-over-a-picker on top of <mj-combobox>.
-import { MJAlertComponent, MJButtonDirective, MJComboboxComponent, MJTabNavComponent } from '@memberjunction/ng-ui-components';
+import { MJAlertComponent, MJButtonDirective, MJComboboxComponent, MJPageLayoutComponent, MJTabNavComponent } from '@memberjunction/ng-ui-components';
 // Visual filter builder (the de-Kendo'd MJ component that replaces the deprecated Kendo expression
 // UI). Provides <mj-filter-builder>; used by the Model Builder population filter + Factor Builder.
 import { FilterBuilderModule } from '@memberjunction/ng-filter-builder';
@@ -23,6 +23,8 @@ import { SonarFilterBarComponent } from './shared/filter-bar/sonar-filter-bar.co
 import { SonarSearchFieldComponent } from './shared/filter-bar/sonar-search-field.component';
 import { SonarRangeFilterComponent } from './shared/filter-bar/sonar-range-filter.component';
 import { SonarToggleFilterComponent } from './shared/filter-bar/sonar-toggle-filter.component';
+// Standalone: the shared "why this score" breakdown (Engagement drill-down + record scores panel).
+import { SonarScoreBreakdownComponent } from './shared/score-breakdown/sonar-score-breakdown.component';
 
 // Feature surfaces (each reachable via a nav DriverClass, except the floating Copilot launcher).
 import { SonarPortfolioResourceComponent } from './features/portfolio/sonar-portfolio-resource.component';
@@ -77,14 +79,18 @@ import { SonarVersionHistoryComponent } from './features/model-builder/builders/
     ],
     imports: [
         CommonModule,
+        SonarScoreBreakdownComponent,
         FormsModule,
         MJComboboxComponent,
         MJButtonDirective,
+        MJPageLayoutComponent,
         MJTabNavComponent,
         MJAlertComponent,
         FilterBuilderModule,
         ConversationsModule,
-        NgApexchartsModule
+        MJBarChartComponent,
+        MJDonutChartComponent,
+        MJAreaChartComponent
     ],
     exports: [
         SonarMultiselectComponent,
@@ -101,4 +107,8 @@ import { SonarVersionHistoryComponent } from './features/model-builder/builders/
         SonarSignalStudioResourceComponent
     ]
 })
-export class CustomFormsModule { }
+export class CustomFormsModule {
+    constructor() {
+        LoadMJCharts();
+    }
+}

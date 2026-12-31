@@ -1,0 +1,35 @@
+/* Record-level scores: one collapsible card per scoring model. Colors and type come from the
+   sonar-shell tokens; the breakdown itself is <sonar-score-breakdown>. */
+
+:host { display: block; }
+
+.sonar-record { display: flex; flex-direction: column; gap: 0.75rem; }
+.sonar-record__note { margin: 0; font-size: 0.85rem; }
+.sonar-record__model { padding: 0; overflow: hidden; }
+
+/* Header row: identity far left, status + metric far right. */
+.sonar-record__head {
+    display: flex; align-items: center; gap: 0.75rem; width: 100%;
+    padding: 0.75rem 1rem; border: 0; background: transparent; cursor: pointer;
+    font: inherit; color: var(--sonar-ink); text-align: left;
+    transition: background-color 120ms ease;
+}
+.sonar-record__head:hover { background: color-mix(in srgb, var(--sonar-ink) 5%, transparent); }
+.sonar-record__head:focus-visible { outline: 2px solid var(--sonar-accent); outline-offset: -2px; }
+
+.sonar-record__caret { font-size: 0.75rem; color: var(--sonar-muted); transition: transform 120ms ease; }
+.sonar-record__caret--open { transform: rotate(90deg); }
+.sonar-record__name { flex: 1; min-width: 0; font-weight: 600; font-size: 0.95rem; }
+.sonar-record__trend { font-size: 0.78rem; }
+.sonar-record__num { min-width: 4.5rem; text-align: right; font-size: 1.25rem; font-weight: 700; }
+.sonar-record__denom { margin-left: 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--sonar-muted); }
+
+.sonar-record__body { padding: 0 1rem 1rem; border-top: 1px solid var(--sonar-border); }
+.sonar-record__body sonar-score-breakdown { margin-top: 0.75rem; }
+.sonar-record__meta { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--sonar-muted); }
+
+/* Narrow rails: let the name take its own line above the status + score. */
+@media (max-width: 640px) {
+    .sonar-record__head { flex-wrap: wrap; }
+    .sonar-record__name { flex-basis: calc(100% - 1.5rem); }
+}

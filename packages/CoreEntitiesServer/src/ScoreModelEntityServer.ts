@@ -1,7 +1,7 @@
 import {
     BaseEntity,
     EntitySaveOptions,
-    Metadata,
+    IMetadataProvider,
     RunView,
     RunViewResult,
     LogError,
@@ -23,8 +23,10 @@ import {
     failPublishLock,
     isScoringEditBlocked,
     isInvalidArchiveTransition as isInvalidArchiveTransitionPure,
+    sqlString,
 } from "./publishLock";
 import { describeCoverageProblem } from "./bandCoverage";
+import { commitPublish, PublishTransactionProvider } from "./publishTransaction";
 
 /**
  * Server-side subclass of the Sonar ScoreModel entity. Two lifecycle hooks:
@@ -133,22 +135,21 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
      * batched existence query (MaxRows:1) for the cross-record checks.
      */
     private async validatePublishable(result: ValidationResult): Promise<void> {
-        const rv = new RunView();
+        const rv = this.runView();
         const [factorCheck, bandCheck] = await rv.RunViews(
             [
                 {
                     EntityName: "MJ_BizApps_Sonar: Model Factors",
-                    ExtraFilter: `ScoreModelID='${this.ID}'`,
-                    MaxRows: 1,
+                    ExtraFilter: `ScoreModelID='${sqlString(this.ID)}'`,
                     ResultType: "simple",
-                    Fields: ["ID"],
+                    Fields: ["ID", "FactorID"],
                 },
                 {
                     // All bands (not just one): publishing also checks the set TILES the model's
                     // scale, which needs every row's range, not merely proof that a band exists.
                     EntityName: "MJ_BizApps_Sonar: Score Bands",
                     ExtraFilter: this.BandSetID
-                        ? `BandSetID='${this.BandSetID}'`
+                        ? `BandSetID='${sqlString(this.BandSetID)}'`
                         : "1=0",
                     ResultType: "simple",
                     Fields: ["ID", "Label", "MinScore", "MaxScore"],
@@ -203,37 +204,26 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
                 "CombineExpression is required when CombineStrategy is 'ExpressionDriven'.",
             );
         }
-        await this.validateActionFactorsApproved(result);
+        const factorIds = ((factorCheck.Results ?? []) as Array<{ FactorID?: string }>)
+            .map((r) => r.FactorID)
+            .filter((id): id is string => Boolean(id));
+        await this.validateActionFactorsApproved(result, factorIds);
     }
 
     /**
      * Publishability check: every Action-backed factor in the rubric must be `PromotionState='Approved'`.
-     * Closes the governance gap (PR review #2) where a model with a Draft action factor could be published
-     * and then throw on EVERY persisted recompute — the engine's persist path requires Approved action
-     * factors (RecomputeOrchestrator), and that failure would otherwise surface at run time, not publish
-     * time. Enforcing it here keeps the two consistent: if it published, a recompute won't fail the whole
-     * run on an un-promoted action factor.
-     *
-     * All-or-nothing is intentional (matches the engine): silently EXCLUDING an un-approved factor would
-     * change the model's scoring behind the operator's back. The gate is loud, not lossy — approve the
-     * factor or remove it from the rubric.
+     * Reuses the `FactorID`s already fetched by `validatePublishable`'s batched `RunViews` call so
+     * publishing avoids a redundant round trip on `Model Factors`.
      */
-    private async validateActionFactorsApproved(result: ValidationResult): Promise<void> {
-        const rv = new RunView();
-        const rubric = await rv.RunView<{ FactorID: string }>(
-            {
-                EntityName: "MJ_BizApps_Sonar: Model Factors",
-                ExtraFilter: `ScoreModelID='${this.ID}'`,
-                Fields: ["FactorID"],
-                ResultType: "simple",
-            },
-            this.ContextCurrentUser,
-        );
-        const ids = (rubric.Results ?? []).map((r) => r.FactorID).filter(Boolean);
-        if (ids.length === 0) {
+    private async validateActionFactorsApproved(
+        result: ValidationResult,
+        factorIds: string[],
+    ): Promise<void> {
+        if (factorIds.length === 0) {
             return; // no rubric → the factor-count check above already blocks the publish
         }
-        const idList = ids.map((id) => `'${id}'`).join(",");
+        const rv = this.runView();
+        const idList = [...new Set(factorIds)].map((id) => `'${sqlString(id)}'`).join(",");
         const unapproved = await rv.RunView<{ Name: string }>(
             {
                 EntityName: "MJ_BizApps_Sonar: Factors",
@@ -304,85 +294,84 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
     }
 
     /**
-     * Publish path: freeze the current config into a new immutable version and make it
-     * current atomically. The demote, the version insert, and the model update all
-     * commit together via a single transaction group, or none of them do. This is what
-     * removes the rollback hazard: a failed version insert can never leave the model
-     * pointing at a demoted version (or at nothing).
+     * Publish path: freeze the current config into a new immutable version and make it current
+     * atomically. The demote, the version insert, and the model update commit together or not at
+     * all — and they do so inside the CALLER's transaction (see {@link commitPublish}), so an outer
+     * unit of work that fails after this publish (e.g. a `mj sync push`) rolls the publish back too.
      */
     private async publishWithSnapshot(
         options?: EntitySaveOptions,
     ): Promise<boolean> {
         // Publishability gate FIRST — before any snapshot or transaction work. Save() routes a
         // publish straight here, so the base flow's own ValidateAsync wouldn't fire until the
-        // final super.Save() below, after the version rows are already queued. Running it here
-        // means an invalid publish does no wasted work and queues nothing. On failure, route back
-        // through the normal Save so the errors surface on LatestResult (and we never reach Submit).
+        // final super.Save() below. On failure, route back through the normal Save so the errors
+        // surface on LatestResult.
         const validation = await this.ValidateAsync();
         if (!validation.Success) {
             return await super.Save(options);
         }
 
-        // Gather everything we need to freeze BEFORE opening the transaction — these are
-        // reads, and must not be part of the atomic write set.
+        // Reads first (outside the write scope), on this entity's own provider so they see the
+        // caller's uncommitted rubric rows (read-your-writes inside a push transaction).
         const snapshot = await this.buildConfigSnapshot();
         const nextVersionNumber = await this.nextVersionNumber();
-
-        const md = new Metadata();
-        const tg = await md.CreateTransactionGroup();
-
-        // demote current version
-        const pv = await this.loadPriorVersion();
-        if (pv) {
-            pv.TransactionGroup = tg;
-            pv.IsCurrent = false;
-            await pv.Save();
+        const priorVersion = await this.loadPriorVersion();
+        const version = await this.newVersionRecord(snapshot, nextVersionNumber);
+        if (priorVersion) {
+            priorVersion.IsCurrent = false;
         }
 
-        const version = await md.GetEntityObject<mjBizAppsSonarScoreModelVersionEntity>(
+        const previousPointer = this.CurrentVersionID;
+        const outcome = await commitPublish(this.ProviderToUse as PublishTransactionProvider, {
+            priorVersion,
+            newVersion: version,
+            saveModel: async () => {
+                this.CurrentVersionID = version.ID;
+                const saved = await super.Save(options);
+                return { ok: saved, message: this.LatestResult?.CompleteMessage };
+            },
+        });
+        if (outcome.status === "rolledBack") {
+            // The scope rolled back — don't leave this instance pointing at a version that no longer exists.
+            this.CurrentVersionID = previousPointer;
+            LogError(`ScoreModelEntityServer: publish rolled back for ${this.ID}: ${outcome.error}`);
+            return false;
+        }
+        return true;
+    }
+
+    /** An unsaved ScoreModelVersion carrying the snapshot, created on this entity's provider. */
+    private async newVersionRecord(
+        snapshot: string,
+        versionNumber: number,
+    ): Promise<mjBizAppsSonarScoreModelVersionEntity> {
+        const version = await this.sameProviderEntity<mjBizAppsSonarScoreModelVersionEntity>(
             "MJ_BizApps_Sonar: Score Model Versions",
-            this.ContextCurrentUser,
         );
         version.NewRecord();
         version.ScoreModelID = this.ID;
-        version.VersionNumber = nextVersionNumber;
+        version.VersionNumber = versionNumber;
         version.ConfigSnapshotJSON = snapshot;
         version.IsCurrent = true;
         if (this.ContextCurrentUser?.ID) {
             version.PublishedByUserID = this.ContextCurrentUser.ID;
         }
+        return version;
+    }
 
-        version.TransactionGroup = tg;
-        await version.Save();
+    /**
+     * An entity object on THIS entity's provider (not the global default), so its save joins the
+     * same connection and transaction. The cast is the one BaseEntity itself uses for child
+     * entities: a provider that saves entities is also the metadata provider that creates them.
+     */
+    private async sameProviderEntity<T extends BaseEntity>(entityName: string): Promise<T> {
+        const provider = this.ProviderToUse as unknown as IMetadataProvider;
+        return provider.GetEntityObject<T>(entityName, this.ContextCurrentUser);
+    }
 
-        // update model's version to latest
-        this.CurrentVersionID = version.ID;
-        this.TransactionGroup = tg;
-        const modelSaved = await super.Save(options);
-        if (!modelSaved) {
-            // The model's own save failed (e.g. validation at queue time) — do NOT submit the
-            // queued demote + version insert, or we'd persist a half-published state.
-            LogError(
-                `ScoreModelEntityServer: model save failed during publish for ${this.ID}: ${
-                    this.LatestResult?.CompleteMessage ?? "unknown"
-                }`,
-            );
-            return false;
-        }
-
-        // complete atomic transaction for all changes
-        const ok = await tg.Submit();
-        if (!ok) {
-            LogError(
-                `ScoreModelEntityServer: publish transaction failed for ${
-                    this.ID
-                }: ${
-                    this.LatestResult?.CompleteMessage ??
-                    "see per-entity ResultHistory"
-                }`,
-            );
-        }
-        return ok;
+    /** A RunView bound to this entity's provider (read-your-writes inside the caller's transaction). */
+    private runView(): RunView {
+        return new RunView(this.RunViewProviderToUse);
     }
 
     /**
@@ -391,10 +380,8 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
      */
     private async loadPriorVersion(): Promise<mjBizAppsSonarScoreModelVersionEntity | null> {
         if (!this.CurrentVersionID) return null;
-        const md = new Metadata();
-        const v = await md.GetEntityObject<mjBizAppsSonarScoreModelVersionEntity>(
+        const v = await this.sameProviderEntity<mjBizAppsSonarScoreModelVersionEntity>(
             "MJ_BizApps_Sonar: Score Model Versions",
-            this.ContextCurrentUser,
         );
         const loaded = await v.Load(this.CurrentVersionID);
         return loaded ? v : null;
@@ -406,23 +393,23 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
      * The engine can score from this JSON alone.
      */
     private async buildConfigSnapshot(): Promise<string> {
-        const rv = new RunView();
+        const rv = this.runView();
         const [related, modelFactors, bands] = await rv.RunViews(
             [
                 {
                     EntityName: "MJ_BizApps_Sonar: Model Related Entities",
-                    ExtraFilter: `ScoreModelID='${this.ID}'`,
+                    ExtraFilter: `ScoreModelID='${sqlString(this.ID)}'`,
                     ResultType: "entity_object",
                 },
                 {
                     EntityName: "MJ_BizApps_Sonar: Model Factors",
-                    ExtraFilter: `ScoreModelID='${this.ID}'`,
+                    ExtraFilter: `ScoreModelID='${sqlString(this.ID)}'`,
                     ResultType: "entity_object",
                 },
                 {
                     EntityName: "MJ_BizApps_Sonar: Score Bands",
                     ExtraFilter: this.BandSetID
-                        ? `BandSetID='${this.BandSetID}'`
+                        ? `BandSetID='${sqlString(this.BandSetID)}'`
                         : "1=0",
                     ResultType: "entity_object",
                 },
@@ -453,8 +440,8 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
         if (modelFactors.length === 0) {
             return [];
         }
-        const idList = modelFactors.map((mf) => `'${mf.FactorID}'`).join(",");
-        const rv = new RunView();
+        const idList = modelFactors.map((mf) => `'${sqlString(mf.FactorID)}'`).join(",");
+        const rv = this.runView();
         const result = await rv.RunView<mjBizAppsSonarFactorEntity>(
             {
                 EntityName: "MJ_BizApps_Sonar: Factors",
@@ -468,14 +455,15 @@ export class ScoreModelEntityServer extends mjBizAppsSonarScoreModelEntity {
 
     /** Next monotonic version number for this model (max existing + 1). */
     private async nextVersionNumber(): Promise<number> {
-        const rv = new RunView();
-        const result = await rv.RunView<mjBizAppsSonarScoreModelVersionEntity>(
+        const rv = this.runView();
+        const result = await rv.RunView<{ VersionNumber: number }>(
             {
                 EntityName: "MJ_BizApps_Sonar: Score Model Versions",
-                ExtraFilter: `ScoreModelID='${this.ID}'`,
+                ExtraFilter: `ScoreModelID='${sqlString(this.ID)}'`,
                 OrderBy: "VersionNumber DESC",
                 MaxRows: 1,
-                ResultType: "entity_object",
+                Fields: ["VersionNumber"],
+                ResultType: "simple",
             },
             this.ContextCurrentUser,
         );

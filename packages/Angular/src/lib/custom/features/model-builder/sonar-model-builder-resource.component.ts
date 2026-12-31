@@ -2,9 +2,9 @@ import { Component, ElementRef, HostListener, ViewChild, computed, inject, signa
 import { RegisterClass } from "@memberjunction/global";
 import { BaseResourceComponent } from "@memberjunction/ng-shared";
 import { ResourceData } from "@memberjunction/core-entities";
-import { Metadata, RunView } from "@memberjunction/core";
-import { CompositeFilterDescriptor, FilterFieldInfo, CreateEmptyFilter, IsCompositeFilter } from "@memberjunction/ng-filter-builder";
-import { mjBizAppsSonarScoreModelEntity, mjBizAppsSonarScoreModelVersionEntity, mjBizAppsSonarTimeWindowEntity } from "@mj-biz-apps/sonar-entities";
+import { Metadata, RunView, CompositeFilterDescriptor, IsCompositeFilter } from "@memberjunction/core";
+import { FilterFieldInfo, CreateEmptyFilter } from "@memberjunction/ng-filter-builder";
+import { mjBizAppsSonarScoreModelEntity, SonarEngineBase } from "@mj-biz-apps/sonar-entities";
 import { ScoreModelService } from "../../core/services/score-model.service";
 import { FactorService, RubricRow, EditFactorVM } from "../../core/services/factor.service";
 import { ScoreBandService } from "../../core/services/score-band.service";
@@ -93,6 +93,13 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     public readonly settingsOpen = signal(false);
     /** Tracks whether we score the entire population (no population filter applied). */
     public readonly scoreEveryone = signal(true);
+
+    /**
+     * True when the saved population filter holds a related-record condition ("People that have a
+     * Member Profile") — authored as config, which the visual filter builder can't represent. The
+     * builder is then shown read-only so an edit can't silently drop the condition.
+     */
+    public readonly populationHasRelatedCondition = signal(false);
 
     private readonly modelService = inject(ScoreModelService);
     private readonly factorService = inject(FactorService);
@@ -355,7 +362,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     public onPopulationFilterChange(filter: CompositeFilterDescriptor): void {
         this.authoredPopulationFilter = filter;
         const model = this.selectedModel();
-        if (!model || this.isPublished()) return;
+        if (!model || this.isPublished() || this.populationHasRelatedCondition()) return;
 
         if (filter.filters.length === 0) {
             this.populationIncomplete.set(false);
@@ -482,6 +489,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
     private isFilterComplete(node: CompositeFilterDescriptor): boolean {
         return node.filters.every((child) => {
             if (IsCompositeFilter(child)) return this.isFilterComplete(child);
+            if (!('operator' in child)) return true;
             if (NULL_FILTER_OPERATORS.has(child.operator)) return true;
             const value = child.value;
             if (value === undefined || value === null || value === "") return false;
@@ -496,6 +504,14 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
         if (t === "bit") return "boolean";
         if (t.includes("date") || t.includes("time")) return "date";
         return "string";
+    }
+
+    /** Presentation-only shape check: does any node name a related entity instead of a field? The
+     *  engine owns what such a node MEANS (RelatedExistsDescriptor); this only decides read-only. */
+    private hasRelatedCondition(node: object): boolean {
+        if ("relatedEntity" in node) return true;
+        const children = (node as { filters?: object[] }).filters;
+        return Array.isArray(children) && children.some((c) => this.hasRelatedCondition(c));
     }
 
     /** Parse a persisted PopulationFilter JSON back into a filter tree (empty when absent/invalid). */
@@ -540,14 +556,12 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
         }
     }
 
-    /** Load the seeded Time Windows once (for the factor builder's "over …" picker). */
+    /** Load the seeded Time Windows once from SonarEngineBase cache (for the factor builder's "over …" picker). */
     private async loadTimeWindows(): Promise<void> {
-        const result = await new RunView().RunView<mjBizAppsSonarTimeWindowEntity>({
-            EntityName: "MJ_BizApps_Sonar: Time Windows",
-            OrderBy: "Name ASC",
-            ResultType: "entity_object",
-        });
-        if (result.Success) this.timeWindows.set((result.Results ?? []).map((w) => ({ id: w.ID, name: w.Name })));
+        await SonarEngineBase.Instance.Config(false);
+        this.timeWindows.set(
+            SonarEngineBase.Instance.GetTimeWindowsSorted().map((w) => ({ id: w.ID, name: w.Name })),
+        );
     }
 
     /** A model was just created in the setup modal — refresh the rail, select it, close the modal. */
@@ -1159,6 +1173,7 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
         this.persistedPopulationFilter = model.PopulationFilter ?? null;
         this.populationIncomplete.set(false);
         this.scoreEveryone.set(this.populationFilter.filters.length === 0);
+        this.populationHasRelatedCondition.set(this.hasRelatedCondition(this.populationFilter));
 
         // The REAL scored scope, with the population filter applied, from the engine (which owns the
         // filter→SQL compiler). This used to be a bare whole-entity count_only printed as the scope,
@@ -1212,10 +1227,12 @@ export class SonarModelBuilderResourceComponent extends BaseResourceComponent {
         }
         let label = "Published";
         if (model.CurrentVersionID) {
-            const res = await new RunView().RunView<mjBizAppsSonarScoreModelVersionEntity>({
+            const res = await new RunView().RunView<{ VersionNumber: number }>({
                 EntityName: "MJ_BizApps_Sonar: Score Model Versions",
                 ExtraFilter: `ID='${sqlString(model.CurrentVersionID)}'`,
-                ResultType: "entity_object",
+                Fields: ["VersionNumber"],
+                MaxRows: 1,
+                ResultType: "simple",
             });
             const v = res.Success ? res.Results?.[0] : null;
             if (v) label = `Published · v${v.VersionNumber}`;

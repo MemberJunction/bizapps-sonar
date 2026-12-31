@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, output, signal, WritableSignal } from "@angular/core";
-import { Metadata } from "@memberjunction/core";
-import { CompositeFilterDescriptor, FilterDescriptor, FilterFieldInfo, CreateEmptyFilter, IsCompositeFilter } from "@memberjunction/ng-filter-builder";
+import { Metadata, CompositeFilterDescriptor, FilterDescriptor, IsCompositeFilter } from "@memberjunction/core";
+import { FilterFieldInfo, CreateEmptyFilter } from "@memberjunction/ng-filter-builder";
 import { FactorService, Aggregation, CreateFactorInput, EditFactorVM, NormalizationMethod, PARAMETERIZED_NORMALIZATION, WeightMode, PromotionState } from "../../../../core/services/factor.service";
 import { ActionCatalogService, FactorAction, FactorActionContract, FactorParamSpec } from "../../../../core/services/action-catalog.service";
 import { SonarEngineService } from "../../../../core/services/sonar-engine.service";
@@ -740,7 +740,7 @@ export class SonarFactorBuilderComponent {
         let n = 0;
         for (const item of filter.filters ?? []) {
             if (IsCompositeFilter(item)) n += this.countConditions(item);
-            else if (item.field && item.value !== null && item.value !== undefined && item.value !== "") n += 1;
+            else if ('field' in item && item.field && item.value !== null && item.value !== undefined && item.value !== "") n += 1;
         }
         return n;
     }
@@ -804,12 +804,12 @@ export class SonarFactorBuilderComponent {
 
     /** Recursively drop conditions with no value and empty groups. */
     private pruneFilter(filter: CompositeFilterDescriptor): CompositeFilterDescriptor {
-        const kept: (FilterDescriptor | CompositeFilterDescriptor)[] = [];
+        const kept: CompositeFilterDescriptor['filters'] = [];
         for (const item of filter.filters ?? []) {
             if (IsCompositeFilter(item)) {
                 const sub = this.pruneFilter(item);
                 if (sub.filters.length > 0) kept.push(sub);
-            } else if (item.field && item.value !== null && item.value !== undefined && item.value !== "") {
+            } else if ('field' in item && item.field && item.value !== null && item.value !== undefined && item.value !== "") {
                 kept.push(item);
             }
         }

@@ -1,3 +1,4 @@
+<mj-page-layout>
 <div class="sonar-page sonar-page--railed sonar-builder">
 
     <!-- Toolbar -->
@@ -282,11 +283,19 @@
                             <mj-filter-builder
                                 [fields]="populationFilterFields"
                                 [filter]="populationFilter"
-                                [disabled]="isPublished()"
+                                [disabled]="isPublished() || populationHasRelatedCondition()"
                                 [showSummary]="true"
                                 (filterChange)="onPopulationFilterChange($event)">
                             </mj-filter-builder>
                         </div>
+                        @if (populationHasRelatedCondition()) {
+                            <mj-alert Variant="info" Size="sm">
+                                <i class="fa-solid fa-link"></i>
+                                This population includes a related-record condition (for example, "has a member profile"),
+                                which the visual builder can't edit yet. It is applied when scores are computed;
+                                change it in the model's configuration.
+                            </mj-alert>
+                        }
                         <!-- An incomplete condition is NOT saved (it would compile to a misleading
                              WHERE, and an empty number box persists a null that fails the recompute
                              outright). Say so, or the screen and the scored population disagree in
@@ -398,7 +407,7 @@
                                         <span [class]="'sonar-bandrow__pct sonar-text--' + b.band">{{ b.pct }}%</span>
                                     </button>
                                     @if (editingBandKey() === b.band) {
-                                        <div class="sonar-bandpop" (click)="$event.stopPropagation()">
+                                        <div class="sonar-bandpop" role="presentation" (click)="$event.stopPropagation()">
                                             <div class="sonar-bandpop__title">Edit band</div>
                                             <label class="sonar-bandpop__field">Label
                                                 <input class="sonar-input sonar-bandpop__input" type="text" [ngModel]="bandDraftLabel()" (ngModelChange)="bandDraftLabel.set($event)" (keydown.enter)="saveBandRange()" (keydown.escape)="closeBandEditor()" />
@@ -429,7 +438,7 @@
                             @if (!addingBand()) {
                                 <button type="button" class="sonar-bandadd__trigger" (click)="openAddBand()"><i class="fa-solid fa-plus"></i> Add band</button>
                             } @else {
-                                <div class="sonar-bandpop sonar-bandpop--inline" (click)="$event.stopPropagation()">
+                                <div class="sonar-bandpop sonar-bandpop--inline" role="presentation" (click)="$event.stopPropagation()">
                                     <div class="sonar-bandpop__title">New band</div>
                                     <label class="sonar-bandpop__field">Label
                                         <input class="sonar-input" type="text" placeholder="e.g. Watch" [ngModel]="bandDraftLabel()" (ngModelChange)="bandDraftLabel.set($event)" (keydown.enter)="createBand()" (keydown.escape)="closeAddBand()" />
@@ -498,7 +507,7 @@
     <!-- Modals: Factor builder · Publish · New model -->
     @if (activeView() !== 'rubric') {
         <div class="sonar-modal">
-            <div class="sonar-modal__scrim" (click)="closeFactorBuilder()"></div>
+            <div class="sonar-modal__scrim" role="button" tabindex="0" aria-label="Close modal" (click)="closeFactorBuilder()" (keydown.escape)="closeFactorBuilder()"></div>
             <div class="sonar-modal__panel sonar-modal__panel--lg" [class.sonar-modal__panel--xl]="activeView() === 'factor'">
                 @if (activeView() === 'newModel') {
                     <sonar-model-setup (created)="onModelCreated($event)" (close)="activeView.set('rubric')"></sonar-model-setup>
@@ -531,3 +540,4 @@
 
 <!-- Floating Sonar Assistant copilot -->
 <sonar-copilot-launcher></sonar-copilot-launcher>
+</mj-page-layout>

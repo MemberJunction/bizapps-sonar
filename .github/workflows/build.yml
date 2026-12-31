@@ -1,62 +1,160 @@
 name: Build All Packages
 
+permissions:
+  contents: read
+
 on:
   workflow_dispatch:
   push:
-    branches: [next]
+    branches: [next, main, 'lts/**']
   pull_request:
-    branches: [next]
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [next, main, 'lts/**']
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-only:
+  scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.decide.outputs.relevant }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The decision is a diff against the base, which shallow history does not contain.
+          fetch-depth: 0
+          persist-credentials: false
 
-      # Must precede setup-node: `cache: 'pnpm'` needs pnpm already on PATH.
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: 'pnpm'
-          cache-dependency-path: 'pnpm-lock.yaml'
 
-      - name: Validate repository.url in packages
-        run: ./.github/scripts/validate-package-repository.sh
+      # The decider runs before it is trusted. Its restrictive-direction failure reports SUCCESS,
+      # so an unwatched decider is indistinguishable from one that always says "nothing to do".
+      # Plain `node`, no install: the script and its spec are stdlib only.
+      - name: Check the path decider still fires
+        run: node --test scripts/check-paths-touched.spec.mjs
 
-      # A host installs one copy of MemberJunction and one copy of each Open App. A published package
-      # that brings its own (MJ or another app's @mj-biz-apps/* in `dependencies`, or a `~`/exact peer
-      # that rejects the host's next minor — `~6.1.5` refuses every 6.2 host) splits MJ's class-factory
-      # registry, and registrations miss silently. Shared verbatim across the BizApps family; Node
-      # only, so it runs before the install. Self-test first: a validator nobody has seen fail proves
-      # nothing.
-      - name: Validate the one-copy dependency model
+      - name: Does this change touch anything build-only reads?
+        id: decide
+        env:
+          # A pull_request diffs against its base; a push diffs against what was there before it.
+          # A workflow_dispatch has neither, which check-paths-touched.mjs treats as fail-open.
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        # The script prints a ready-made `relevant=…` line, so its stdout goes straight to
+        # $GITHUB_OUTPUT (a per-step file, so the `cat` shows this decision alone).
         run: |
-          node .github/scripts/check-dependency-model.mjs --self-test
-          node .github/scripts/check-dependency-model.mjs
+          node scripts/check-paths-touched.mjs "$BASE_SHA" "$HEAD_SHA" \
+            pnpm-lock.yaml \
+            pnpm-workspace.yaml \
+            .npmrc \
+            turbo.json \
+            package.json \
+            tsconfig.angular.json \
+            tsconfig.server.json \
+            packages/ \
+            scripts/ \
+            migrations/ \
+            migrations-pg/ \
+            migrations-teardown/ \
+            migrations-teardown-pg/ \
+            .github/ \
+            ci/ \
+            mj-app.json >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+  build-reusable:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.relevant == 'true') }}
+    uses: MemberJunction/mj-ci/.github/workflows/reusable-build-test.yml@29ed3f1325207d093b78e07543eaa086c2297a4b # v1.0.4
+    with:
+      node_version: '24'
+      pnpm_version: '10.33.0'
+      install_mode: auto
+      build_command: pnpm run build:packages
+      test_command: pnpm run test
+      allow_zero_tests: false
+      run_test_types: true
+      hydrate_siblings: true
+      publish_dist_artifact: true
+      dist_artifact_name: sonar-dist
+    secrets:
+      BIZAPPS_TURBO_TOKEN: ${{ github.event_name != 'pull_request' && secrets.BIZAPPS_TURBO_TOKEN || '' }}
+      BIZAPPS_TURBO_SIGNATURE_KEY: ${{ github.event_name != 'pull_request' && secrets.BIZAPPS_TURBO_SIGNATURE_KEY || '' }}
 
-      - name: Build all packages
-        run: pnpm run build:packages
-
-      # Three packages carry real vitest suites (Engine, CoreEntitiesServer, Actions) that CI
-      # never ran before this step existed. --if-present keeps the echo-stub workspaces harmless.
-      - name: Unit tests
-        run: pnpm test
-
-      # Guarded until PR #60 lands the parity checker; then the guard is dead weight to remove.
-      - name: PostgreSQL parity gate
+  # Local aggregator job so exact required check name `build-only` (protect-lts ruleset)
+  # reports cleanly whether build-reusable ran or was skipped by scope.
+  build-only:
+    needs: [scope, build-reusable]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report build-only status
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          BUILD_RESULT: ${{ needs.build-reusable.result }}
         run: |
-          if [ -f scripts/check-pg-parity.mjs ]; then
-            node scripts/check-pg-parity.mjs
-          else
-            echo "scripts/check-pg-parity.mjs not present yet (PR #60) — skipping"
+          set -euo pipefail
+          echo "scope: ${SCOPE_RESULT}"
+          echo "build-reusable: ${BUILD_RESULT}"
+          if [ "$SCOPE_RESULT" = "cancelled" ]; then
+            echo "::error::scope was cancelled."
+            exit 1
           fi
+          case "$BUILD_RESULT" in
+            success|skipped)
+              if [ "$BUILD_RESULT" = "skipped" ] && [ "$SCOPE_RESULT" != "success" ]; then
+                echo "::error::build-reusable was skipped even though scope result was '${SCOPE_RESULT}'."
+                exit 1
+              fi
+              echo "build-only passed (build-reusable=${BUILD_RESULT}, scope=${SCOPE_RESULT})."
+              ;;
+            *)
+              echo "::error::build-reusable ended with result '${BUILD_RESULT}'."
+              exit 1
+              ;;
+          esac
+
+  # Checks unique to bizapps-sonar preserved alongside reusable-build-test.yml.
+  sonar-guards:
+    needs: scope
+    name: 'build: sonar guards'
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && (needs.scope.result != 'success' || needs.scope.outputs.relevant == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Release script specs
+        run: |
+          node --test scripts/sync-app-version.spec.mjs
+          node --test scripts/release-plan.spec.mjs
+          node --test scripts/check-paths-touched.spec.mjs
+          node --test scripts/release-prep.spec.mjs
+          node --test scripts/check-release-pushes.spec.mjs
+
+      - name: No release push to a protected branch
+        run: node scripts/check-release-pushes.mjs
+
+      - name: Self-test the CI validator scripts
+        run: ./.github/scripts/selftest.sh
+
+      - name: Client/server package boundary
+        run: ./.github/scripts/validate-client-package-boundary.sh
+
+      - name: PostgreSQL parity gate
+        run: node scripts/check-pg-parity.mjs
+
+      - name: Teardown version-tolerance gate
+        run: node scripts/check-teardown-version-tolerance.mjs

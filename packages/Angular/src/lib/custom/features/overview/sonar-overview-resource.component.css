@@ -292,3 +292,30 @@
     border-color: color-mix(in srgb, var(--sonar-atrisk) 30%, var(--sonar-border));
 }
 .sonar-home__attention i { color: var(--sonar-atrisk); }
+
+@media (max-width: 768px) {
+    .sonar-home__hero {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .sonar-home__irow {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 0.5rem;
+        padding: 0.65rem 0.75rem;
+    }
+
+    .sonar-home__irow-share {
+        grid-column: 1 / -1;
+        order: 2;
+    }
+
+    .sonar-sankey__nodes {
+        width: 4.5rem;
+    }
+
+    .sonar-home__mix-cols {
+        gap: 0.5rem;
+    }
+}
