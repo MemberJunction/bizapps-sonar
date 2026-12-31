@@ -1,5 +1,13 @@
 # @mj-biz-apps/sonar-engine
 
+## 7.2.0
+
+### Patch Changes
+
+- 3a6fd13: Explicitly type `ScorePersister.write()`'s `RecordSetProcessOptions` literal, update the remaining stale camelCase `maxConcurrency` JSDoc reference, and add regression tests verifying all PascalCase `RecordSetProcessOptions` members (`Source`, `Processor`, `Tracker`, `ContextUser`, `EntityID`, `BatchSize`, `MaxConcurrency`, `Resume`, `OnAfterBatch`), `ArraySource` payload, `OnAfterBatch` progress forwarding, and non-`Completed` run error handling.
+- Updated dependencies [17ba009]
+  - @mj-biz-apps/sonar-entities@7.2.0
+
 ## 7.1.0
 
 ### Patch Changes

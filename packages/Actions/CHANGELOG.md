@@ -1,5 +1,18 @@
 # @mj-biz-apps/sonar-actions
 
+## 7.2.0
+
+### Minor Changes
+
+- 3a3f6c7: Add V202612301833**v6.0.x**Metadata_Sync metadata sync migration for next.
+
+### Patch Changes
+
+- Updated dependencies [17ba009]
+- Updated dependencies [3a6fd13]
+  - @mj-biz-apps/sonar-entities@7.2.0
+  - @mj-biz-apps/sonar-engine@7.2.0
+
 ## 7.1.0
 
 ### Minor Changes
