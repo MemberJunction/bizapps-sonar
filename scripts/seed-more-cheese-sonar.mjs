@@ -174,68 +174,71 @@ async function main() {
     const upsert = (entityName, id, fields) => upsertById(provider, rv, systemUser, entityName, id, fields);
 
     // 0. Ensure presenter (Claire Dubois) and multi-persona RLS test users exist in MJ: Users
-    const rolesRes = await rv.RunView({ EntityName: 'MJ: Roles', Fields: ['ID', 'Name'], ResultType: 'simple' }, systemUser);
+    const personaSpecs = [
+      { id: 'C1A10001-D0B0-4E5F-8A10-1CF000000001', first: 'Claire', last: 'Dubois', email: presenterEmail, title: 'Managing Director, International Cheese Federation', type: 'Owner', roles: ['Developer', 'UI', 'Integration'] },
+      { id: 'C1A10001-D0B0-4E5F-8A10-1CF000000002', first: 'Bianca', last: 'Fonseca', email: 'bianca.fonseca@morecheese.org', title: 'Master Affineur & Standards Chair', type: 'User', roles: ['UI'] },
+      { id: 'C1A10001-D0B0-4E5F-8A10-1CF000000011', first: 'Catarina', last: 'Silva', email: 'catarina.silva@morecheese.org', title: 'External Respondent', type: 'User', roles: [] },
+    ];
+    const emailFilter = personaSpecs.map((u) => `'${q(u.email.toLowerCase())}'`).join(',');
+    const [rolesRes, existingUsersRes] = await rv.RunViews(
+      [
+        { EntityName: 'MJ: Roles', Fields: ['ID', 'Name'], ResultType: 'simple' },
+        { EntityName: 'MJ: Users', ExtraFilter: `LOWER(Email) IN (${emailFilter})`, Fields: ['ID', 'Email'], ResultType: 'simple' },
+      ],
+      systemUser,
+    );
+    if (!rolesRes.Success) throw new Error(`Failed loading MJ: Roles: ${rolesRes.ErrorMessage}`);
+    if (!existingUsersRes.Success) throw new Error(`Failed loading MJ: Users: ${existingUsersRes.ErrorMessage}`);
     const roleByName = new Map(rolesRes.Results.map((r) => [r.Name, r.ID]));
-    async function ensureUser(id, first, last, email, title, type, roleNames) {
-      const existing = await rv.RunView(
-        { EntityName: 'MJ: Users', ExtraFilter: `LOWER(Email) = '${q(email.toLowerCase())}'`, Fields: ['ID'], ResultType: 'simple' },
-        systemUser,
-      );
-      const userId = existing.Results[0]?.ID ?? id;
-      await upsert('MJ: Users', userId, {
-        Name: `${first} ${last}`,
-        FirstName: first,
-        LastName: last,
-        Email: email,
-        Title: title,
-        Type: type,
+    const existingByEmail = new Map(existingUsersRes.Results.map((u) => [String(u.Email).toLowerCase(), u.ID]));
+
+    const userIdByEmail = new Map();
+    for (const p of personaSpecs) {
+      const uid = existingByEmail.get(p.email.toLowerCase()) ?? p.id;
+      await upsert('MJ: Users', uid, {
+        Name: `${p.first} ${p.last}`,
+        FirstName: p.first,
+        LastName: p.last,
+        Email: p.email,
+        Title: p.title,
+        Type: p.type,
         IsActive: true,
       });
-      for (const rn of roleNames) {
+      userIdByEmail.set(p.email.toLowerCase(), uid);
+    }
+
+    const userIdFilter = [...userIdByEmail.values()].map((id) => `'${q(id)}'`).join(',');
+    const existingUrRes = await rv.RunView(
+      { EntityName: 'MJ: User Roles', ExtraFilter: `UserID IN (${userIdFilter})`, Fields: ['UserID', 'RoleID'], ResultType: 'simple' },
+      systemUser,
+    );
+    if (!existingUrRes.Success) throw new Error(`Failed loading MJ: User Roles: ${existingUrRes.ErrorMessage}`);
+    const existingUrKeys = new Set(
+      existingUrRes.Results.map((r) => `${String(r.UserID).toLowerCase()}:${String(r.RoleID).toLowerCase()}`),
+    );
+
+    for (const p of personaSpecs) {
+      const uid = userIdByEmail.get(p.email.toLowerCase());
+      for (const rn of p.roles) {
         const rid = roleByName.get(rn);
         if (!rid) {
-          throw new Error(`Required role '${rn}' not found in MJ: Roles when provisioning user '${email}'.`);
+          throw new Error(`Required role '${rn}' not found in MJ: Roles when provisioning user '${p.email}'.`);
         }
-        const ur = await rv.RunView(
-          { EntityName: 'MJ: User Roles', ExtraFilter: `UserID = '${userId}' AND RoleID = '${rid}'`, Fields: ['ID'], ResultType: 'simple' },
-          systemUser,
-        );
-        if (ur.Results.length === 0) {
+        const key = `${String(uid).toLowerCase()}:${String(rid).toLowerCase()}`;
+        if (!existingUrKeys.has(key)) {
           const rec = await provider.GetEntityObject('MJ: User Roles', systemUser);
           rec.NewRecord();
-          rec.Set('UserID', userId);
+          rec.Set('UserID', uid);
           rec.Set('RoleID', rid);
           const saved = await rec.Save();
           if (!saved) {
-            throw new Error(`Failed to grant role '${rn}' to '${email}': ${rec.LatestResult?.CompleteMessage ?? 'unknown error'}`);
+            throw new Error(`Failed to grant role '${rn}' to '${p.email}': ${rec.LatestResult?.CompleteMessage ?? 'unknown error'}`);
           }
+          existingUrKeys.add(key);
         }
       }
-      return userId;
     }
-
-    const claireUserId = await ensureUser(
-      'C1A10001-D0B0-4E5F-8A10-1CF000000001',
-      'Claire', 'Dubois', presenterEmail,
-      'Managing Director, International Cheese Federation',
-      'Owner',
-      ['Developer', 'UI', 'Integration'],
-    );
-    await ensureUser(
-      'C1A10001-D0B0-4E5F-8A10-1CF000000002',
-      'Bianca', 'Fonseca', 'bianca.fonseca@morecheese.org',
-      'Master Affineur & Standards Chair',
-      'User',
-      ['UI'],
-    );
-    await ensureUser(
-      'C1A10001-D0B0-4E5F-8A10-1CF000000011',
-      'Catarina', 'Silva', 'catarina.silva@morecheese.org',
-      'External Respondent',
-      'User',
-      [],
-    );
-    const claireUser = { ID: claireUserId };
+    const claireUser = { ID: userIdByEmail.get(presenterEmail.toLowerCase()) };
 
     // 1. Resolve anchor Entity IDs
     const entRes = await rv.RunView(

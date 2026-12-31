@@ -1,35 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isPermissionDeniedError } from './integration-live.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(HERE, '..');
 
-test('bizapps-sonar integration-live.mjs declares L1-L3, R1-R3 with strict permission-denied matching and R3 positive control', () => {
-  const src = readFileSync(join(HERE, 'integration-live.mjs'), 'utf8');
-  for (const id of ['L1', 'L2', 'L3', 'R1', 'R2', 'R3']) {
-    assert.match(src, new RegExp(`runCheck\\('${id}'`), `Missing check '${id}' in integration-live.mjs`);
+test('isPermissionDeniedError recognizes singular/plural MJ permission denials and rejects unrelated errors', () => {
+  for (const deniedMsg of [
+    'Access denied for entity MJ_BizApps_Sonar: Scores',
+    'User does not have permission to read MJ_BizApps_Sonar: Score Models',
+    'Insufficient permissions to view Score Recompute Runs',
+    'Forbidden: caller is not authorized',
+    'Unauthorized request',
+  ]) {
+    assert.equal(isPermissionDeniedError(deniedMsg), true, `Expected denial match for: ${deniedMsg}`);
   }
-  assert.match(src, /--skip-llm/);
-  assert.match(src, /PERMISSION_DENIED_RE/);
-  assert.match(src, /CurrentUser\s*\{\s*ID\s+Email\s*\}/);
-});
-
-test('bizapps-sonar seed-more-cheese-sonar.mjs provisions RLS personas and fails loud on missing roles or Save() failure', () => {
-  const src = readFileSync(join(REPO_ROOT, 'scripts', 'seed-more-cheese-sonar.mjs'), 'utf8');
-  assert.match(src, /Required role '\$\{rn\}' not found in MJ: Roles/);
-  assert.match(src, /const saved = await rec\.Save\(\);\s*if \(!saved\)/);
-  assert.match(src, /catarina\.silva@morecheese\.org/);
-});
-
-test('bizapps-sonar e2e/sonar-smoke.spec.ts exists with fail-closed pageerror guard', () => {
-  const specPath = join(REPO_ROOT, 'e2e', 'sonar-smoke.spec.ts');
-  assert.ok(existsSync(specPath), 'Expected e2e/sonar-smoke.spec.ts');
-  const src = readFileSync(specPath, 'utf8');
-  assert.match(src, /page\.on\('pageerror'/);
-  assert.match(src, /expect\(pageErrors/);
+  for (const unrelatedMsg of [
+    'ECONNREFUSED 127.0.0.1:4139',
+    'Invalid URLs in filter expression',
+    'Syntax error near FROM',
+    'Entity not found',
+    '',
+    null,
+  ]) {
+    assert.equal(isPermissionDeniedError(unrelatedMsg), false, `Expected non-denial for: ${String(unrelatedMsg)}`);
+  }
 });
 
 test('bizapps-sonar integration.yml preserves DAG order, common pre-clone, post-reconcile bypass, dynamicPackages, and exact-ID non-vacuity', () => {

@@ -106,7 +106,11 @@ async function graphql(token, query, variables = {}) {
   return json.data;
 }
 
-const PERMISSION_DENIED_RE = /\b(?:permission|not authorized|unauthorized|forbidden|access denied|does not have (?:read|view|permission))\b/i;
+export const PERMISSION_DENIED_RE = /\bpermissions?\b|\b(?:not authori[sz]ed|unauthori[sz]ed|forbidden|access denied)\b|does not have (?:read|view|permissions?)\b/i;
+
+export function isPermissionDeniedError(message) {
+  return typeof message === 'string' && PERMISSION_DENIED_RE.test(message);
+}
 
 async function gqlRunView(token, entityName, extraFilter = '', fields = [], allowDenied = false) {
   const q = `
@@ -122,11 +126,20 @@ async function gqlRunView(token, entityName, extraFilter = '', fields = [], allo
   const input = { EntityName: entityName };
   if (extraFilter) input.ExtraFilter = extraFilter;
   if (fields.length) input.Fields = fields;
-  const data = await graphql(token, q, { input });
+  let data;
+  try {
+    data = await graphql(token, q, { input });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    if (allowDenied && isPermissionDeniedError(errMsg)) {
+      return { denied: true, error: errMsg, rows: [] };
+    }
+    throw err;
+  }
   const rv = data?.RunDynamicView;
   if (!rv || !rv.Success) {
     const errMsg = rv?.ErrorMessage ?? 'no response';
-    if (allowDenied && PERMISSION_DENIED_RE.test(errMsg)) {
+    if (allowDenied && isPermissionDeniedError(errMsg)) {
       return { denied: true, error: errMsg, rows: [] };
     }
     throw new Error(`RunDynamicView(${entityName}) failed: ${errMsg}`);
@@ -358,11 +371,10 @@ async function main() {
         gqlRunView(externalToken, 'MJ_BizApps_Sonar: Scores', '', ['ID', 'NormalizedScore'], true),
         gqlRunView(externalToken, 'MJ_BizApps_Sonar: Score Recompute Runs', '', ['ID', 'Status'], true),
       ]);
-      assert(models.denied || models.rows.length === 0, `External user leaked ${models.rows.length} Score Models!`);
-      assert(scores.denied || scores.rows.length === 0, `External user leaked ${scores.rows.length} Scores!`);
-      assert(runs.denied || runs.rows.length === 0, `External user leaked ${runs.rows.length} Recompute Runs!`);
-      const mode = (r) => (r.denied ? 'denied' : '0-rows');
-      return `positive-control(owner=${ownerModels.length}/${ownerScores.length}/${ownerRuns.length}); external=${mode(models)}/${mode(scores)}/${mode(runs)}`;
+      assert(models.denied, `Expected zero-role external user to be explicitly denied Score Models (got rows=${models.rows.length})`);
+      assert(scores.denied, `Expected zero-role external user to be explicitly denied Scores (got rows=${scores.rows.length})`);
+      assert(runs.denied, `Expected zero-role external user to be explicitly denied Score Recompute Runs (got rows=${runs.rows.length})`);
+      return `positive-control(owner=${ownerModels.length}/${ownerScores.length}/${ownerRuns.length}); external=denied/denied/denied`;
     });
 
     // =========================================================================
@@ -436,7 +448,10 @@ async function main() {
   process.exit(failed === 0 ? 0 : 1);
 }
 
-main().catch((err) => {
-  console.error('[LiveIntegration] FATAL:', err);
-  process.exit(1);
-});
+const isEntrypoint = process.argv[1] && resolve(process.argv[1]) === __filename;
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error('[LiveIntegration] FATAL:', err);
+    process.exit(1);
+  });
+}

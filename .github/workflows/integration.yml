@@ -13,8 +13,9 @@ name: Integration Suite (SQL Server Wire RLS + PostgreSQL Schema & Seed)
 #     preflight, runs `test-harnesses/integration-live.mjs --skip-llm` (L1-L3 CRUD/explainability/
 #     teardown + R1-R3 Multi-Persona GraphQL Wire Permissions with positive controls), and verifies
 #     every required check ID passed.
-#   - PostgreSQL: Enforces 3-layer PG DAG (`migrations-pg`, lowercase schemas) + `rls reconcile`,
-#     verifies `__mj_bizappssonar` table/view counts, seeds ICF showcase data, and asserts row counts.
+#   - PostgreSQL (schema & migration parity): Enforces 3-layer PG DAG (`migrations-pg`, lowercase
+#     schemas) + `rls reconcile` and verifies `__mj_bizappssonar` table & view counts. (Note:
+#     GraphQL wire permissions & showcase seeding execute in the SQL Server job above.)
 
 on:
   workflow_dispatch:
@@ -224,7 +225,6 @@ jobs:
             },
           };
           EOF
-          sed -i 's/^          //' ../MJ/packages/MJAPI/mj.config.cjs
           (cd ../MJ/packages/MJAPI && \
             DB_USERNAME=mj_api_svc \
             DB_PASSWORD='MjApiSvc!Str0ngP@ss1' \
