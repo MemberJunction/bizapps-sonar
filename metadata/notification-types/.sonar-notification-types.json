@@ -7,7 +7,7 @@
       "DefaultEmail": true,
       "DefaultSMS": false,
       "AllowUserPreference": true,
-      "Icon": "fa-radar",
+      "Icon": "fa-solid fa-satellite-dish",
       "Color": "#D97706",
       "AutoExpireDays": 30,
       "Priority": 10,

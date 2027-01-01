@@ -203,7 +203,7 @@ describe("Sonar notification metadata", () => {
             DefaultInApp: true,
             DefaultEmail: true,
             DefaultSMS: false,
-            Icon: "fa-radar",
+            Icon: "fa-solid fa-satellite-dish",
             Color: "#D97706",
             WrapInBrandKit: true,
         });
