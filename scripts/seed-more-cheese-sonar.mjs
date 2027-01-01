@@ -326,7 +326,7 @@ async function main() {
     // while external unprivileged users remain denied.
     // RecordAccessGrant has AllowCreateAPI=0 by design, so seed the grant directly via SQL.
     if (scoreModelEntityId && biancaUser.ID) {
-      const grantedModelIds = [IDS.MODEL_CREAMERY, IDS.MODEL_PEOPLE, IDS.MODEL_COMPETITION];
+      const grantedModelIds = [IDS.MODEL_CREAMERY, IDS.MODEL_PEOPLE, IDS.MODEL_EXPORT_DRAFT];
       for (let gi = 0; gi < grantedModelIds.length; gi++) {
         const grantId = makeUuid('50AA0011', gi + 1);
         const modelId = grantedModelIds[gi];
