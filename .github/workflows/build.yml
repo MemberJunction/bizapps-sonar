@@ -150,6 +150,15 @@ jobs:
       - name: Self-test the CI validator scripts
         run: ./.github/scripts/selftest.sh
 
+      # A host installs ONE copy of MemberJunction and of each Open App. A published package that lists
+      # either under `dependencies`, or pins it with a tilde or exact peer, brings a second copy, and
+      # two copies split the class-factory registry without an error. Self-test first, so a pass
+      # means the check can fail.
+      - name: One-copy dependency-model gate
+        run: |
+          node .github/scripts/check-dependency-model.mjs --self-test
+          node .github/scripts/check-dependency-model.mjs
+
       - name: Client/server package boundary
         run: ./.github/scripts/validate-client-package-boundary.sh
 
