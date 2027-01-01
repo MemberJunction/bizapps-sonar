@@ -239,10 +239,11 @@ async function main() {
       }
     }
     const claireUser = { ID: userIdByEmail.get(presenterEmail.toLowerCase()) };
+    const biancaUser = { ID: userIdByEmail.get('bianca.fonseca@morecheese.org') };
 
     // 1. Resolve anchor Entity IDs
     const entRes = await rv.RunView(
-      { EntityName: 'MJ: Entities', ExtraFilter: "Name IN ('MJ_BizApps_Common: Organizations','MJ_BizApps_Common: People','MJ_BizApps_Common: Contact Methods','MJ_BizApps_Common: Activities','MJ_BizApps_Forms: Form Responses')", Fields: ['ID', 'Name'], ResultType: 'simple' },
+      { EntityName: 'MJ: Entities', ExtraFilter: "Name IN ('MJ_BizApps_Common: Organizations','MJ_BizApps_Common: People','MJ_BizApps_Common: Contact Methods','MJ_BizApps_Common: Activities','MJ_BizApps_Forms: Form Responses','MJ_BizApps_Sonar: Score Models')", Fields: ['ID', 'Name'], ResultType: 'simple' },
       systemUser,
     );
     const entByName = new Map(entRes.Results.map((e) => [e.Name, e.ID]));
@@ -250,6 +251,7 @@ async function main() {
     const personEntityId = entByName.get('MJ_BizApps_Common: People');
     const contactMethodEntityId = entByName.get('MJ_BizApps_Common: Contact Methods');
     const activityEntityId = entByName.get('MJ_BizApps_Common: Activities');
+    const scoreModelEntityId = entByName.get('MJ_BizApps_Sonar: Score Models');
     if (!orgEntityId || !personEntityId) throw new Error('BizApps Common Organizations/People entities must be installed');
 
     // Ensure ICF Organizations & People exist if run standalone on a fresh DB
@@ -318,6 +320,33 @@ async function main() {
       OwnerUserID: claireUser.ID,
       Notes: 'Awaiting Standards Committee calibration sign-off before activation.',
     });
+
+    // Grant internal UI Analyst (Bianca Fonseca) read access to the 3 ICF Score Models
+    // so native RecordAccessGrant RLS ("UI: Accessible Score Models") allows Bianca to read them
+    // while external unprivileged users remain denied.
+    if (scoreModelEntityId && biancaUser.ID) {
+      const grantedModelIds = [IDS.MODEL_CREAMERY, IDS.MODEL_PEOPLE, IDS.MODEL_COMPETITION];
+      for (let gi = 0; gi < grantedModelIds.length; gi++) {
+        const modelId = grantedModelIds[gi];
+        await upsert('MJ: Record Access Grants', makeUuid('50AA0011', gi + 1), {
+          EntityID: scoreModelEntityId,
+          RecordUUID: modelId,
+          RecordKey: modelId.toLowerCase(),
+          PrincipalType: 'User',
+          PrincipalID: biancaUser.ID,
+          CanRead: true,
+          CanUpdate: false,
+          CanDelete: false,
+          CanShare: false,
+          MaxVisibilityTier: 3,
+          InheritUpHierarchy: false,
+          PropagatesToLinked: true,
+          SourceKind: 'Delegate',
+          SourceEntityID: scoreModelEntityId,
+          SourceRecordKey: modelId.toLowerCase(),
+        });
+      }
+    }
 
     // Wire ModelRelatedEntity data sources so Model Builder live Simulate compiles SQL cleanly
     const MRE_CREAMERY_ID = makeUuid('50AA000C', 1);
