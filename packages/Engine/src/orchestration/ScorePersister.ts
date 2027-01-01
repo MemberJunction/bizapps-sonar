@@ -1,4 +1,4 @@
-import { LogStatus, Metadata, RunView, RunViewParams, UserInfo } from "@memberjunction/core";
+import { EntityInfo, LogError, LogStatus, Metadata, RunView, RunViewParams, UserInfo } from "@memberjunction/core";
 import {
     FunctionRecordProcessor,
     GenericProcessRunTracker,
@@ -7,12 +7,18 @@ import {
 import { ArraySource } from "@memberjunction/record-set-processor-base";
 import type { RecordRef, RecordResult, RecordSetProcessOptions } from "@memberjunction/record-set-processor-base";
 import {
+    mjBizAppsSonarScoreBandEntity,
     mjBizAppsSonarScoreModelEntity,
     mjBizAppsSonarScoreEntity,
     mjBizAppsSonarScoreFactorContributionEntity,
     mjBizAppsSonarScoreHistoryEntity,
     mjBizAppsSonarScoreBandTransitionEntity,
+    SonarEngineBase,
 } from "@mj-biz-apps/sonar-entities";
+import {
+    BandClassificationInput,
+    notifyScoreBandTransition,
+} from "../notifications/SonarNotificationService";
 import { ScoreResult } from "../scoring/ScoringEngine";
 import { encodeContributionDetail } from "../scoring/contributionDetail";
 import { planContributions, percentOfTotal } from "../scoring/contributionPlan";
@@ -149,6 +155,12 @@ export class ScorePersister {
         const departed = await this.reconcileDepartures(scores, context);
         if (departed > 0) LogStatus(`ScorePersister: removed ${departed} departed member(s) from the scored population`);
 
+        // Dispatch Unified Inbox notifications (and healthy-band recovery ActionCompletedAt stamps)
+        // for any band transitions persisted in this completed run. Never fails the recompute run.
+        if (context.transitions.length > 0) {
+            await this.dispatchTransitionNotifications(context, runId, contextUser);
+        }
+
         LogStatus(`ScorePersister: persisted ${scores.size} members · ProcessRunID=${result.ProcessRunID ?? "none"}`);
         onProgress?.(scores.size, scores.size);
         return scores.size;
@@ -231,6 +243,7 @@ export class ScorePersister {
             contributions,
             baselines,
             keyJsonById,
+            transitions: [],
         };
     }
 
@@ -329,6 +342,14 @@ export class ScorePersister {
             if (!(await row.Save())) {
                 return this.failed(`ScoreBandTransition (anchor ${anchorRecordId})`, row.LatestResult?.CompleteMessage);
             }
+            ctx.transitions.push({
+                transitionId: row.ID ?? null,
+                anchorRecordId,
+                fromBandId: transition.fromBandId,
+                toBandId: transition.toBandId,
+                direction: transition.direction,
+                normalizedScore: result.normalizedScore,
+            });
         }
 
         return { Status: "Succeeded" };
@@ -505,6 +526,168 @@ export class ScorePersister {
     private subtractDays(asOf: Date, days: number): Date {
         return new Date(asOf.getTime() - days * 24 * 60 * 60 * 1000);
     }
+
+    /**
+     * Dispatch `Sonar: Score Band Transition` notifications (and healthy-band recovery
+     * `ActionCompletedAt` stamps) for every transition persisted during this run. Best-effort:
+     * failures are logged and never fail the completed score persistence pass.
+     */
+    private async dispatchTransitionNotifications(
+        ctx: PersistContext,
+        runId: string | undefined,
+        contextUser: UserInfo,
+    ): Promise<void> {
+        try {
+            const allBands = await this.resolveBandsForNotification(ctx.model, contextUser);
+            const bandById = new Map<string, BandClassificationInput>();
+            for (const b of allBands) {
+                if (b.id) bandById.set(b.id.toLowerCase(), b);
+            }
+
+            const md = new Metadata();
+            const anchorEntity: EntityInfo | undefined =
+                typeof md.EntityByID === "function" ? md.EntityByID(ctx.model.AnchorEntityID) : undefined;
+            const { ownersByAnchor, namesByAnchor } = await this.resolveAnchorOwnersAndNames(
+                anchorEntity,
+                ctx.transitions.map((t) => t.anchorRecordId),
+                contextUser,
+            );
+
+            for (const t of ctx.transitions) {
+                const fromBand = t.fromBandId ? (bandById.get(t.fromBandId.toLowerCase()) ?? { id: t.fromBandId }) : null;
+                const toBand = t.toBandId ? (bandById.get(t.toBandId.toLowerCase()) ?? { id: t.toBandId }) : null;
+                await notifyScoreBandTransition(
+                    {
+                        modelId: ctx.model.ID,
+                        modelName: ctx.model.Name ?? ctx.model.ID,
+                        anchorEntityId: ctx.model.AnchorEntityID,
+                        anchorEntityName: anchorEntity?.Name ?? null,
+                        anchorRecordId: t.anchorRecordId,
+                        anchorDisplayName: namesByAnchor.get(t.anchorRecordId) ?? null,
+                        transitionId: t.transitionId,
+                        recomputeRunId: runId ?? null,
+                        fromBand,
+                        toBand,
+                        allBands,
+                        direction: t.direction,
+                        normalizedScore: t.normalizedScore,
+                        modelOwnerUserId: ctx.model.OwnerUserID ?? null,
+                        accountOwnerUserId: ownersByAnchor.get(t.anchorRecordId) ?? null,
+                    },
+                    contextUser,
+                );
+            }
+        } catch (err: unknown) {
+            LogError(
+                `ScorePersister: failed dispatching band transition notifications for model ${ctx.model.ID}: ${err instanceof Error ? err.message : String(err)}`,
+            );
+        }
+    }
+
+    /** Resolve band metadata (Label, Severity, IsTerminal) from SonarEngineBase cache with RunView fallback. */
+    private async resolveBandsForNotification(
+        model: mjBizAppsSonarScoreModelEntity,
+        contextUser: UserInfo,
+    ): Promise<BandClassificationInput[]> {
+        if (!model.BandSetID) return [];
+        const cached = SonarEngineBase.Instance?.GetBandsForBandSet?.(model.BandSetID) ?? [];
+        if (cached.length > 0) {
+            return cached.map((b) => ({
+                id: b.ID,
+                label: b.Label,
+                severity: b.Severity,
+                isTerminal: b.IsTerminal,
+            }));
+        }
+        const res = await new RunView().RunView<mjBizAppsSonarScoreBandEntity>(
+            {
+                EntityName: "MJ_BizApps_Sonar: Score Bands",
+                ExtraFilter: `BandSetID='${escapeSqlString(model.BandSetID)}'`,
+                Fields: ["ID", "Label", "Severity", "IsTerminal"],
+                ResultType: "simple",
+            },
+            contextUser,
+        );
+        if (!res.Success) return [];
+        return (res.Results ?? []).map((b) => ({
+            id: b.ID,
+            label: b.Label,
+            severity: b.Severity,
+            isTerminal: b.IsTerminal,
+        }));
+    }
+
+    /**
+     * Best-effort single batched lookup for anchor record display names and account/record owner
+     * user IDs (only if the anchor entity has a single PK and a user-owner FK to `MJ: Users`).
+     */
+    private async resolveAnchorOwnersAndNames(
+        anchorEntity: EntityInfo | undefined,
+        anchorRecordIds: string[],
+        contextUser: UserInfo,
+    ): Promise<{ ownersByAnchor: Map<string, string>; namesByAnchor: Map<string, string> }> {
+        const ownersByAnchor = new Map<string, string>();
+        const namesByAnchor = new Map<string, string>();
+        if (!anchorEntity || anchorRecordIds.length === 0) {
+            return { ownersByAnchor, namesByAnchor };
+        }
+        const pks = anchorEntity.PrimaryKeys ?? [];
+        if (pks.length !== 1) {
+            return { ownersByAnchor, namesByAnchor };
+        }
+        const pkField = pks[0].Name;
+        const fields = anchorEntity.Fields ?? [];
+        const ownerField = fields.find(
+            (f) =>
+                f.RelatedEntity === "MJ: Users" &&
+                /^(?:OwnerUserID|AccountOwnerUserID|AssignedToUserID|OwnerID)$/i.test(f.Name),
+        );
+        const nameField = anchorEntity.NameField?.Name ?? null;
+        if (!ownerField && !nameField) {
+            return { ownersByAnchor, namesByAnchor };
+        }
+
+        const uniqueIds = [...new Set(anchorRecordIds)];
+        const selectFields = [pkField];
+        if (ownerField) selectFields.push(ownerField.Name);
+        if (nameField && nameField !== pkField) selectFields.push(nameField);
+
+        const idList = uniqueIds.map((id) => `'${escapeSqlString(id)}'`).join(",");
+        const res = await new RunView().RunView<Record<string, unknown>>(
+            {
+                EntityName: anchorEntity.Name,
+                ExtraFilter: `${pkField} IN (${idList})`,
+                Fields: selectFields,
+                ResultType: "simple",
+                IgnoreMaxRows: true,
+            },
+            contextUser,
+        );
+        if (!res.Success) {
+            return { ownersByAnchor, namesByAnchor };
+        }
+        for (const row of res.Results ?? []) {
+            const id = row[pkField] != null ? String(row[pkField]) : null;
+            if (!id) continue;
+            if (ownerField && typeof row[ownerField.Name] === "string" && row[ownerField.Name]) {
+                ownersByAnchor.set(id, String(row[ownerField.Name]));
+            }
+            if (nameField && typeof row[nameField] === "string" && row[nameField]) {
+                namesByAnchor.set(id, String(row[nameField]));
+            }
+        }
+        return { ownersByAnchor, namesByAnchor };
+    }
+}
+
+/** One persisted ScoreBandTransition queued for Unified Inbox notification dispatch after RSP completes. */
+interface PersistedBandTransition {
+    transitionId: string | null;
+    anchorRecordId: string;
+    fromBandId: string | null;
+    toBandId: string | null;
+    direction: "Improving" | "Worsening";
+    normalizedScore: number;
 }
 
 /** Everything loaded once up front, shared by every record in the run. */
@@ -517,4 +700,5 @@ interface PersistContext {
     contributions: Map<string, mjBizAppsSonarScoreFactorContributionEntity[]>;
     baselines: Map<string, TrendBaseline> | null;
     keyJsonById: Map<string, string>;
+    transitions: PersistedBandTransition[];
 }

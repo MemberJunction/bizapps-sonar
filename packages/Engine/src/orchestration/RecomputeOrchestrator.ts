@@ -32,6 +32,10 @@ import {
     WeightedFactor,
 } from "../scoring/ScoringEngine";
 import { ScorePersister, ScoreWriteProgress } from "./ScorePersister";
+import {
+    notifyRecomputeRunFailed,
+    stampRecomputeRunRecovered,
+} from "../notifications/SonarNotificationService";
 
 /** Summary of a persisted recompute run. */
 export interface RecomputeRunResult {
@@ -215,14 +219,27 @@ export class RecomputeOrchestrator {
                 onProgress,
             );
             await this.finishRun(run, startedAt, "Succeeded", recordsScored);
+            await stampRecomputeRunRecovered(model.ID, contextUser);
             return { runId: run.ID, status: "Succeeded", recordsScored };
         } catch (e: unknown) {
+            const errorMessage = e instanceof Error ? e.message : String(e);
             await this.finishRun(
                 run,
                 startedAt,
                 "Failed",
                 0,
-                e instanceof Error ? e.message : String(e),
+                errorMessage,
+            );
+            await notifyRecomputeRunFailed(
+                {
+                    modelId: model.ID,
+                    modelName: model.Name ?? model.ID,
+                    recomputeRunId: run.ID,
+                    errorMessage,
+                    modelOwnerUserId: model.OwnerUserID ?? null,
+                    triggerType: run.TriggerType ?? "Manual",
+                },
+                contextUser,
             );
             throw e;
         }

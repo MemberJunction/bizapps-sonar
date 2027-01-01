@@ -4,6 +4,7 @@ import { SonarActionBase } from "./SonarActionBase";
 import { RegisterClass } from "@memberjunction/global";
 import { AgentRunner } from "@memberjunction/ai-agents";
 import { ACTIONSMITH, loadActionSmithAndFactorBrief } from "./actionsmith.shared";
+import { notifyFactorJobFailed } from "@mj-biz-apps/sonar-engine";
 
 /**
  * Sonar: Author Factor Action — the §5 escape hatch. When a signal can't be a declarative factor, this
@@ -39,12 +40,26 @@ export class SonarAuthorFactorAction extends SonarActionBase {
                 contextUser: params.ContextUser,
             });
             if (!result?.success) {
-                return this.fail(params, "ERROR", this.errorOf(result) ?? "ActionSmith did not complete successfully.");
+                const msg = this.errorOf(result) ?? "ActionSmith did not complete successfully.";
+                if (params.ContextUser) {
+                    await notifyFactorJobFailed(
+                        { jobKind: "Author", description, errorMessage: msg },
+                        params.ContextUser,
+                    );
+                }
+                return this.fail(params, "ERROR", msg);
             }
             const out = this.resultOf(result);
             return this.ok(params, out.message, out);
         } catch (e: unknown) {
-            return this.fail(params, "ERROR", e instanceof Error ? e.message : String(e));
+            const msg = e instanceof Error ? e.message : String(e);
+            if (params.ContextUser) {
+                await notifyFactorJobFailed(
+                    { jobKind: "Author", description, errorMessage: msg },
+                    params.ContextUser,
+                );
+            }
+            return this.fail(params, "ERROR", msg);
         }
     }
 

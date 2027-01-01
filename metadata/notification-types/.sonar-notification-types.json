@@ -1,0 +1,42 @@
+[
+  {
+    "fields": {
+      "Name": "Sonar: Score Band Transition",
+      "Description": "Notifies model owners and subscribers when a scored entity transitions into an alertable score band during a Sonar recompute run. Transitions into risk bands (At Risk, Risk, Churn Risk, Critical, etc.) escalate to High priority with NeedsAction enabled and auto-complete when the entity recovers to a healthy band.",
+      "DefaultInApp": true,
+      "DefaultEmail": true,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-radar",
+      "Color": "#D97706",
+      "AutoExpireDays": 30,
+      "Priority": 10,
+      "DefaultPriority": "Normal",
+      "DefaultNeedsAction": false,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "84A43D4A-9239-47D6-BB19-2E2A12C1A8EB"
+    }
+  },
+  {
+    "fields": {
+      "Name": "Sonar: Recompute Run Failed",
+      "Description": "Notifies the scoring model owner and Sonar administrators when a score recompute run or detached factor authoring/refinement job fails. Escalates as High priority with NeedsAction enabled and auto-completes once a subsequent recompute run for the model succeeds.",
+      "DefaultInApp": true,
+      "DefaultEmail": true,
+      "DefaultSMS": false,
+      "AllowUserPreference": true,
+      "Icon": "fa-triangle-exclamation",
+      "Color": "#D32F2F",
+      "AutoExpireDays": 30,
+      "Priority": 5,
+      "DefaultPriority": "High",
+      "DefaultNeedsAction": true,
+      "WrapInBrandKit": true
+    },
+    "primaryKey": {
+      "ID": "D61FDFC9-C4D1-44E2-B6CC-EBE296EEDC84"
+    }
+  }
+]

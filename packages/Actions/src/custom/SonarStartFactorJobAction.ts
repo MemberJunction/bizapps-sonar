@@ -3,6 +3,7 @@ import { BaseAction } from "@memberjunction/actions";
 import { SonarActionBase } from "./SonarActionBase";
 import { RegisterClass } from "@memberjunction/global";
 import { ACTIONSMITH, loadActionSmithAndFactorBrief, fireActionSmithDetached } from "./actionsmith.shared";
+import { notifyFactorJobFailed } from "@mj-biz-apps/sonar-engine";
 
 /**
  * Sonar: Start Factor Job — the ASYNC kickoff behind the Signal Studio. Fires ActionSmith on the Sonar
@@ -32,13 +33,44 @@ export class SonarStartFactorJobAction extends SonarActionBase {
             if (!agent || !content) {
                 return this.fail(params, "NOT_FOUND", `'${ACTIONSMITH}' agent not found in this environment.`);
             }
-            const agentRunId = await fireActionSmithDetached({ agent, content, contextUser: params.ContextUser });
+            const agentRunId = await fireActionSmithDetached({
+                agent,
+                content,
+                contextUser: params.ContextUser,
+                onFailure: async (errorMessage, failedRunId) => {
+                    if (params.ContextUser) {
+                        await notifyFactorJobFailed(
+                            {
+                                jobKind: "Commission",
+                                description,
+                                agentRunId: failedRunId,
+                                errorMessage,
+                            },
+                            params.ContextUser,
+                        );
+                    }
+                },
+            });
             if (!agentRunId) {
-                return this.fail(params, "ERROR", "The job didn't start (no run id was produced).");
+                const msg = "The job didn't start (no run id was produced).";
+                if (params.ContextUser) {
+                    await notifyFactorJobFailed(
+                        { jobKind: "Commission", description, errorMessage: msg },
+                        params.ContextUser,
+                    );
+                }
+                return this.fail(params, "ERROR", msg);
             }
             return this.ok(params, "Factor job started.", { agentRunId });
         } catch (e: unknown) {
-            return this.fail(params, "ERROR", e instanceof Error ? e.message : String(e));
+            const msg = e instanceof Error ? e.message : String(e);
+            if (params.ContextUser) {
+                await notifyFactorJobFailed(
+                    { jobKind: "Commission", description, errorMessage: msg },
+                    params.ContextUser,
+                );
+            }
+            return this.fail(params, "ERROR", msg);
         }
     }
 }
