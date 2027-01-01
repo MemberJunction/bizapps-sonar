@@ -5,6 +5,7 @@ import { RegisterClass } from "@memberjunction/global";
 import { Metadata, RunView, UserInfo } from "@memberjunction/core";
 import { MJActionEntity } from "@memberjunction/core-entities";
 import { ACTIONSMITH, loadActionSmithAndFactorBrief, fireActionSmithDetached } from "./actionsmith.shared";
+import { notifyFactorJobFailed } from "@mj-biz-apps/sonar-engine";
 
 /** How far back to widen the "freshly authored" window, to absorb clock skew between us and the DB. */
 const CLOCK_SKEW_MS = 5000;
@@ -53,11 +54,41 @@ export class SonarRefineFactorActionAction extends SonarActionBase {
                 content,
                 contextUser: params.ContextUser,
                 onComplete: () => this.transplant(targetActionId, sinceIso, params.ContextUser),
+                onFailure: async (errorMessage, failedRunId) => {
+                    if (params.ContextUser) {
+                        await notifyFactorJobFailed(
+                            {
+                                jobKind: "Refine",
+                                description: target.Name,
+                                targetActionId,
+                                agentRunId: failedRunId,
+                                errorMessage,
+                            },
+                            params.ContextUser,
+                        );
+                    }
+                },
             });
-            if (!agentRunId) return this.fail(params, "ERROR", "The refine job didn't start (no run id was produced).");
+            if (!agentRunId) {
+                const msg = "The refine job didn't start (no run id was produced).";
+                if (params.ContextUser) {
+                    await notifyFactorJobFailed(
+                        { jobKind: "Refine", description: target.Name, targetActionId, errorMessage: msg },
+                        params.ContextUser,
+                    );
+                }
+                return this.fail(params, "ERROR", msg);
+            }
             return this.ok(params, "Refine job started.", { agentRunId });
         } catch (e: unknown) {
-            return this.fail(params, "ERROR", e instanceof Error ? e.message : String(e));
+            const msg = e instanceof Error ? e.message : String(e);
+            if (params.ContextUser) {
+                await notifyFactorJobFailed(
+                    { jobKind: "Refine", targetActionId, errorMessage: msg },
+                    params.ContextUser,
+                );
+            }
+            return this.fail(params, "ERROR", msg);
         }
     }
 

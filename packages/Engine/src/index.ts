@@ -25,3 +25,4 @@ export * from "./scoring/contributionDetail";
 export * from "./scoring/scoreTrend";
 export * from "./orchestration/RecomputeOrchestrator";
 export * from "./orchestration/ScorePersister";
+export * from "./notifications/SonarNotificationService";

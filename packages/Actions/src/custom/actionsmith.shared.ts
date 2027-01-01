@@ -180,16 +180,18 @@ export function cancelRun(agentRunId: string): boolean {
  * Fire ActionSmith WITHOUT awaiting completion and resolve with its AgentRunID as soon as the run row
  * exists (the `onAgentRunCreated` hook). The run keeps executing server-side after we return. A fresh
  * AbortController is registered under that id (see {@link cancelRun}) so the Studio can cancel it. If
- * `onComplete` is supplied it runs AFTER the agent finishes (post-processing, e.g. the refine transplant)
- * — UNLESS the run was aborted (a cancelled refine must not transplant a half-baked rewrite). Its errors
- * are swallowed so they can't crash the host process. A 20s safety net unblocks the caller if the hook
- * never fires.
+ * `onComplete` is supplied it runs AFTER the agent finishes successfully (post-processing, e.g. the
+ * refine transplant) — UNLESS the run was aborted (a cancelled refine must not transplant a half-baked
+ * rewrite). If `onFailure` is supplied it runs when the agent fails (resolves with `success: false` or
+ * rejects) and was NOT aborted, enabling Unified Inbox failure alerts. Callback errors are swallowed so
+ * they can't crash the host process. A 20s safety net unblocks the caller if the hook never fires.
  */
 export async function fireActionSmithDetached(opts: {
     agent: MJAIAgentEntityExtended;
     content: string;
     contextUser: UserInfo | undefined;
     onComplete?: () => Promise<void>;
+    onFailure?: (errorMessage: string, agentRunId: string | null) => Promise<void>;
 }): Promise<string | null> {
     return new Promise<string | null>((resolve) => {
         let settled = false;
@@ -204,8 +206,32 @@ export async function fireActionSmithDetached(opts: {
                 cancellationToken: controller.signal,
                 onAgentRunCreated: (id: string) => { runId = id; ACTIVE_RUNS.set(id, controller); done(id); },
             })
-            .then(async () => { if (opts.onComplete && !controller.signal.aborted) await opts.onComplete(); })
-            .catch(() => { /* run failure surfaces via AIAgentRun.Status='Failed' (polled by the Studio) */ })
+            .then(async (result) => {
+                if (controller.signal.aborted) return;
+                if (result && result.success === false) {
+                    if (opts.onFailure) {
+                        const agentRun = (result as { agentRun?: { ErrorMessage?: unknown } }).agentRun;
+                        const errMsg =
+                            typeof agentRun?.ErrorMessage === "string" && agentRun.ErrorMessage.trim()
+                                ? agentRun.ErrorMessage
+                                : "ActionSmith factor job did not complete successfully.";
+                        await opts.onFailure(errMsg, runId);
+                    }
+                    return;
+                }
+                if (opts.onComplete) await opts.onComplete();
+            })
+            .catch(async (err: unknown) => {
+                /* run failure surfaces via AIAgentRun.Status='Failed' (polled by the Studio) */
+                if (!controller.signal.aborted && opts.onFailure) {
+                    const errMsg = err instanceof Error ? err.message : String(err);
+                    try {
+                        await opts.onFailure(errMsg, runId);
+                    } catch {
+                        // Never allow notification callback errors to surface as unhandled rejections
+                    }
+                }
+            })
             .finally(() => { if (runId) ACTIVE_RUNS.delete(runId); });
         setTimeout(() => done(null), 20000);
     });
