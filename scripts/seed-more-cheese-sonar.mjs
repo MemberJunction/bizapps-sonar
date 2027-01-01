@@ -324,27 +324,36 @@ async function main() {
     // Grant internal UI Analyst (Bianca Fonseca) read access to the 3 ICF Score Models
     // so native RecordAccessGrant RLS ("UI: Accessible Score Models") allows Bianca to read them
     // while external unprivileged users remain denied.
+    // RecordAccessGrant has AllowCreateAPI=0 by design, so seed the grant directly via SQL.
     if (scoreModelEntityId && biancaUser.ID) {
       const grantedModelIds = [IDS.MODEL_CREAMERY, IDS.MODEL_PEOPLE, IDS.MODEL_COMPETITION];
       for (let gi = 0; gi < grantedModelIds.length; gi++) {
+        const grantId = makeUuid('50AA0011', gi + 1);
         const modelId = grantedModelIds[gi];
-        await upsert('MJ: Record Access Grants', makeUuid('50AA0011', gi + 1), {
-          EntityID: scoreModelEntityId,
-          RecordUUID: modelId,
-          RecordKey: modelId.toLowerCase(),
-          PrincipalType: 'User',
-          PrincipalID: biancaUser.ID,
-          CanRead: true,
-          CanUpdate: false,
-          CanDelete: false,
-          CanShare: false,
-          MaxVisibilityTier: 3,
-          InheritUpHierarchy: false,
-          PropagatesToLinked: true,
-          SourceKind: 'Delegate',
-          SourceEntityID: scoreModelEntityId,
-          SourceRecordKey: modelId.toLowerCase(),
-        });
+        const modelKey = modelId.toLowerCase();
+        await runtime.pool.request()
+          .input('id', grantId)
+          .input('entityId', scoreModelEntityId)
+          .input('recordUuid', modelId)
+          .input('recordKey', modelKey)
+          .input('principalId', biancaUser.ID)
+          .query(`
+            IF NOT EXISTS (
+              SELECT 1 FROM [${coreSchema}].[RecordAccessGrant]
+              WHERE [ID] = @id
+                 OR ([EntityID] = @entityId AND [RecordKey] = @recordKey AND [PrincipalType] = N'User' AND [PrincipalID] = @principalId AND [SourceKind] = N'Delegate')
+            )
+            INSERT INTO [${coreSchema}].[RecordAccessGrant] (
+              [ID], [EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+              [CanRead], [CanUpdate], [CanDelete], [CanShare], [MaxVisibilityTier],
+              [InheritUpHierarchy], [PropagatesToLinked], [SourceKind], [SourceEntityID], [SourceRecordKey]
+            )
+            VALUES (
+              @id, @entityId, @recordUuid, @recordKey, N'User', @principalId,
+              1, 0, 0, 0, 3,
+              0, 1, N'Delegate', @entityId, @recordKey
+            );
+          `);
       }
     }
 
