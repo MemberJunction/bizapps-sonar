@@ -94,7 +94,8 @@ async function renderBriefFromPromptRow(
         throw new Error(`AI prompt '${FACTOR_BRIEF_PROMPT_NAME}' template has no content row.`);
     }
     // Plain-text prompt handed to ActionSmith — disable HTML autoescaping so JS operators/quotes stay verbatim.
-    const rendered = await TemplateEngineServer.Instance.RenderTemplateSimple(templateText, variables, {
+    const templateVars: Record<string, unknown> = { ...variables };
+    const rendered = await TemplateEngineServer.Instance.RenderTemplateSimple(templateText, templateVars, {
         autoescape: false,
         ContextUser: contextUser,
     });

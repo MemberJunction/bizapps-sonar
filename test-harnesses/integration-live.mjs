@@ -106,6 +106,12 @@ async function graphql(token, query, variables = {}) {
   return json.data;
 }
 
+export const PERMISSION_DENIED_RE = /\bpermissions?\b|\b(?:not authori[sz]ed|unauthori[sz]ed|forbidden|access denied)\b|does not have (?:read|view|permissions?)\b/i;
+
+export function isPermissionDeniedError(message) {
+  return typeof message === 'string' && PERMISSION_DENIED_RE.test(message);
+}
+
 async function gqlRunView(token, entityName, extraFilter = '', fields = [], allowDenied = false) {
   const q = `
     query RunDynamicView($input: RunDynamicViewInput!) {
@@ -120,11 +126,23 @@ async function gqlRunView(token, entityName, extraFilter = '', fields = [], allo
   const input = { EntityName: entityName };
   if (extraFilter) input.ExtraFilter = extraFilter;
   if (fields.length) input.Fields = fields;
-  const data = await graphql(token, q, { input });
+  let data;
+  try {
+    data = await graphql(token, q, { input });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    if (allowDenied && isPermissionDeniedError(errMsg)) {
+      return { denied: true, error: errMsg, rows: [] };
+    }
+    throw err;
+  }
   const rv = data?.RunDynamicView;
   if (!rv || !rv.Success) {
-    if (allowDenied) return { denied: true, error: rv?.ErrorMessage ?? 'denied', rows: [] };
-    throw new Error(`RunDynamicView(${entityName}) failed: ${rv?.ErrorMessage ?? 'no response'}`);
+    const errMsg = rv?.ErrorMessage ?? 'no response';
+    if (allowDenied && isPermissionDeniedError(errMsg)) {
+      return { denied: true, error: errMsg, rows: [] };
+    }
+    throw new Error(`RunDynamicView(${entityName}) failed: ${errMsg}`);
   }
   const rows = (rv.Results ?? []).map((r) => JSON.parse(r.Data));
   return allowDenied ? { denied: false, rows } : rows;
@@ -333,16 +351,30 @@ async function main() {
       return `Bianca sees ${models.length} ICF scoring models cleanly`;
     });
 
-    await runCheck('R3', 'External Unprivileged User (Catarina Silva, Form Respondent / Space Participant) is denied Sonar models, scores & runs', async () => {
+    await runCheck('R3', 'External Unprivileged User (Catarina Silva) is denied Sonar models, scores & runs (with positive control)', async () => {
+      // Positive control: presenter sees >0 models/scores/runs and external user's JWT is valid on MJAPI.
+      const [ownerModels, ownerScores, ownerRuns] = await Promise.all([
+        gqlRunView(presenterToken, 'MJ_BizApps_Sonar: Score Models', '', ['ID']),
+        gqlRunView(presenterToken, 'MJ_BizApps_Sonar: Scores', '', ['ID']),
+        gqlRunView(presenterToken, 'MJ_BizApps_Sonar: Score Recompute Runs', '', ['ID']),
+      ]);
+      assert(ownerModels.length > 0 && ownerScores.length > 0 && ownerRuns.length > 0, 'Positive control failed: presenter must see >0 Sonar models, scores, and runs');
+
+      const currentUserData = await graphql(externalToken, '{ CurrentUser { ID Email } }');
+      assert(
+        currentUserData?.CurrentUser?.Email?.toLowerCase() === EXTERNAL_EMAIL,
+        `Positive control failed: external JWT did not resolve to ${EXTERNAL_EMAIL}`,
+      );
+
       const [models, scores, runs] = await Promise.all([
         gqlRunView(externalToken, 'MJ_BizApps_Sonar: Score Models', '', ['ID', 'Name'], true),
         gqlRunView(externalToken, 'MJ_BizApps_Sonar: Scores', '', ['ID', 'NormalizedScore'], true),
         gqlRunView(externalToken, 'MJ_BizApps_Sonar: Score Recompute Runs', '', ['ID', 'Status'], true),
       ]);
-      assert(models.denied || models.rows.length === 0, `External user leaked ${models.rows.length} Score Models!`);
-      assert(scores.denied || scores.rows.length === 0, `External user leaked ${scores.rows.length} Scores!`);
-      assert(runs.denied || runs.rows.length === 0, `External user leaked ${runs.rows.length} Recompute Runs!`);
-      return `0 leaked models (${models.denied ? 'denied' : '0 rows'}), 0 leaked scores, 0 leaked runs`;
+      assert(models.denied, `Expected zero-role external user to be explicitly denied Score Models (got rows=${models.rows.length})`);
+      assert(scores.denied, `Expected zero-role external user to be explicitly denied Scores (got rows=${scores.rows.length})`);
+      assert(runs.denied, `Expected zero-role external user to be explicitly denied Score Recompute Runs (got rows=${runs.rows.length})`);
+      return `positive-control(owner=${ownerModels.length}/${ownerScores.length}/${ownerRuns.length}); external=denied/denied/denied`;
     });
 
     // =========================================================================
@@ -416,7 +448,10 @@ async function main() {
   process.exit(failed === 0 ? 0 : 1);
 }
 
-main().catch((err) => {
-  console.error('[LiveIntegration] FATAL:', err);
-  process.exit(1);
-});
+const isEntrypoint = process.argv[1] && resolve(process.argv[1]) === __filename;
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error('[LiveIntegration] FATAL:', err);
+    process.exit(1);
+  });
+}

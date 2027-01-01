@@ -171,12 +171,79 @@ async function main() {
       runtime.users.find((u) => u?.Name?.trim().toLowerCase() === 'system') ??
       runtime.users.find((u) => u?.Type?.trim().toLowerCase() === 'owner') ??
       runtime.users[0];
-    const claireUser = runtime.users.find((u) => u?.Email?.toLowerCase() === presenterEmail) ?? systemUser;
     const upsert = (entityName, id, fields) => upsertById(provider, rv, systemUser, entityName, id, fields);
+
+    // 0. Ensure presenter (Claire Dubois) and multi-persona RLS test users exist in MJ: Users
+    const personaSpecs = [
+      { id: 'C1A10001-D0B0-4E5F-8A10-1CF000000001', first: 'Claire', last: 'Dubois', email: presenterEmail, title: 'Managing Director, International Cheese Federation', type: 'Owner', roles: ['Developer', 'UI', 'Integration'] },
+      { id: 'C1A10001-D0B0-4E5F-8A10-1CF000000002', first: 'Bianca', last: 'Fonseca', email: 'bianca.fonseca@morecheese.org', title: 'Master Affineur & Standards Chair', type: 'User', roles: ['UI'] },
+      { id: 'C1A10001-D0B0-4E5F-8A10-1CF000000011', first: 'Catarina', last: 'Silva', email: 'catarina.silva@morecheese.org', title: 'External Respondent', type: 'User', roles: [] },
+    ];
+    const emailFilter = personaSpecs.map((u) => `'${q(u.email.toLowerCase())}'`).join(',');
+    const [rolesRes, existingUsersRes] = await rv.RunViews(
+      [
+        { EntityName: 'MJ: Roles', Fields: ['ID', 'Name'], ResultType: 'simple' },
+        { EntityName: 'MJ: Users', ExtraFilter: `LOWER(Email) IN (${emailFilter})`, Fields: ['ID', 'Email'], ResultType: 'simple' },
+      ],
+      systemUser,
+    );
+    if (!rolesRes.Success) throw new Error(`Failed loading MJ: Roles: ${rolesRes.ErrorMessage}`);
+    if (!existingUsersRes.Success) throw new Error(`Failed loading MJ: Users: ${existingUsersRes.ErrorMessage}`);
+    const roleByName = new Map(rolesRes.Results.map((r) => [r.Name, r.ID]));
+    const existingByEmail = new Map(existingUsersRes.Results.map((u) => [String(u.Email).toLowerCase(), u.ID]));
+
+    const userIdByEmail = new Map();
+    for (const p of personaSpecs) {
+      const uid = existingByEmail.get(p.email.toLowerCase()) ?? p.id;
+      await upsert('MJ: Users', uid, {
+        Name: `${p.first} ${p.last}`,
+        FirstName: p.first,
+        LastName: p.last,
+        Email: p.email,
+        Title: p.title,
+        Type: p.type,
+        IsActive: true,
+      });
+      userIdByEmail.set(p.email.toLowerCase(), uid);
+    }
+
+    const userIdFilter = [...userIdByEmail.values()].map((id) => `'${q(id)}'`).join(',');
+    const existingUrRes = await rv.RunView(
+      { EntityName: 'MJ: User Roles', ExtraFilter: `UserID IN (${userIdFilter})`, Fields: ['UserID', 'RoleID'], ResultType: 'simple' },
+      systemUser,
+    );
+    if (!existingUrRes.Success) throw new Error(`Failed loading MJ: User Roles: ${existingUrRes.ErrorMessage}`);
+    const existingUrKeys = new Set(
+      existingUrRes.Results.map((r) => `${String(r.UserID).toLowerCase()}:${String(r.RoleID).toLowerCase()}`),
+    );
+
+    for (const p of personaSpecs) {
+      const uid = userIdByEmail.get(p.email.toLowerCase());
+      for (const rn of p.roles) {
+        const rid = roleByName.get(rn);
+        if (!rid) {
+          throw new Error(`Required role '${rn}' not found in MJ: Roles when provisioning user '${p.email}'.`);
+        }
+        const key = `${String(uid).toLowerCase()}:${String(rid).toLowerCase()}`;
+        if (!existingUrKeys.has(key)) {
+          const rec = await provider.GetEntityObject('MJ: User Roles', systemUser);
+          rec.NewRecord();
+          rec.Set('UserID', uid);
+          rec.Set('RoleID', rid);
+          const saved = await rec.Save();
+          if (!saved) {
+            throw new Error(`Failed to grant role '${rn}' to '${p.email}': ${rec.LatestResult?.CompleteMessage ?? 'unknown error'}`);
+          }
+          existingUrKeys.add(key);
+        }
+      }
+    }
+    const claireUser = { ID: userIdByEmail.get(presenterEmail.toLowerCase()) };
+    const biancaUser = { ID: userIdByEmail.get('bianca.fonseca@morecheese.org') };
 
     // 1. Resolve anchor Entity IDs
     const entRes = await rv.RunView(
-      { EntityName: 'MJ: Entities', ExtraFilter: "Name IN ('MJ_BizApps_Common: Organizations','MJ_BizApps_Common: People','MJ_BizApps_Common: Contact Methods','MJ_BizApps_Common: Activities','MJ_BizApps_Forms: Form Responses')", Fields: ['ID', 'Name'], ResultType: 'simple' },
+      { EntityName: 'MJ: Entities', ExtraFilter: "Name IN ('MJ_BizApps_Common: Organizations','MJ_BizApps_Common: People','MJ_BizApps_Common: Contact Methods','MJ_BizApps_Common: Activities','MJ_BizApps_Forms: Form Responses','MJ_BizApps_Sonar: Score Models')", Fields: ['ID', 'Name'], ResultType: 'simple' },
       systemUser,
     );
     const entByName = new Map(entRes.Results.map((e) => [e.Name, e.ID]));
@@ -184,6 +251,7 @@ async function main() {
     const personEntityId = entByName.get('MJ_BizApps_Common: People');
     const contactMethodEntityId = entByName.get('MJ_BizApps_Common: Contact Methods');
     const activityEntityId = entByName.get('MJ_BizApps_Common: Activities');
+    const scoreModelEntityId = entByName.get('MJ_BizApps_Sonar: Score Models');
     if (!orgEntityId || !personEntityId) throw new Error('BizApps Common Organizations/People entities must be installed');
 
     // Ensure ICF Organizations & People exist if run standalone on a fresh DB
@@ -252,6 +320,42 @@ async function main() {
       OwnerUserID: claireUser.ID,
       Notes: 'Awaiting Standards Committee calibration sign-off before activation.',
     });
+
+    // Grant internal UI Analyst (Bianca Fonseca) read access to the 3 ICF Score Models
+    // so native RecordAccessGrant RLS ("UI: Accessible Score Models") allows Bianca to read them
+    // while external unprivileged users remain denied.
+    // RecordAccessGrant has AllowCreateAPI=0 by design, so seed the grant directly via SQL.
+    if (scoreModelEntityId && biancaUser.ID) {
+      const grantedModelIds = [IDS.MODEL_CREAMERY, IDS.MODEL_PEOPLE, IDS.MODEL_EXPORT_DRAFT];
+      for (let gi = 0; gi < grantedModelIds.length; gi++) {
+        const grantId = makeUuid('50AA0011', gi + 1);
+        const modelId = grantedModelIds[gi];
+        const modelKey = modelId.toLowerCase();
+        await runtime.pool.request()
+          .input('id', grantId)
+          .input('entityId', scoreModelEntityId)
+          .input('recordUuid', modelId)
+          .input('recordKey', modelKey)
+          .input('principalId', biancaUser.ID)
+          .query(`
+            IF NOT EXISTS (
+              SELECT 1 FROM [${coreSchema}].[RecordAccessGrant]
+              WHERE [ID] = @id
+                 OR ([EntityID] = @entityId AND [RecordKey] = @recordKey AND [PrincipalType] = N'User' AND [PrincipalID] = @principalId AND [SourceKind] = N'Delegate')
+            )
+            INSERT INTO [${coreSchema}].[RecordAccessGrant] (
+              [ID], [EntityID], [RecordUUID], [RecordKey], [PrincipalType], [PrincipalID],
+              [CanRead], [CanUpdate], [CanDelete], [CanShare], [MaxVisibilityTier],
+              [InheritUpHierarchy], [PropagatesToLinked], [SourceKind], [SourceEntityID], [SourceRecordKey]
+            )
+            VALUES (
+              @id, @entityId, @recordUuid, @recordKey, N'User', @principalId,
+              1, 0, 0, 0, 3,
+              0, 1, N'Delegate', @entityId, @recordKey
+            );
+          `);
+      }
+    }
 
     // Wire ModelRelatedEntity data sources so Model Builder live Simulate compiles SQL cleanly
     const MRE_CREAMERY_ID = makeUuid('50AA000C', 1);
